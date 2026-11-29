@@ -178,28 +178,67 @@ class WindowService extends GetxService with WindowListener {
     );
   }
 
+  static bool _isValidWindowBounds(
+    double x,
+    double y,
+    double width,
+    double height,
+  ) {
+    if (!x.isFinite || !y.isFinite || !width.isFinite || !height.isFinite) {
+      return false;
+    }
+    // Windows 最小化时会报告 -32000（按 DPI 缩放后约 -21333）及极小尺寸；
+    // 用 -10000 作为阈值，既能保留多显示器负坐标，又能拦截最小化哨兵值。
+    if (x <= -10000 || y <= -10000) {
+      return false;
+    }
+    if (width < _minimumWindowsWindowSize.width ||
+        height < _minimumWindowsWindowSize.height) {
+      return false;
+    }
+    return true;
+  }
+
   Future<WindowStateModel?> initWindowState() async {
     if (!enableWindowState.value) return null;
     final jsonStr = _storage.read(StorageKey.windowState.name);
     if (jsonStr == null) return null;
-    WindowStateModel? lastState = WindowStateModel.fromJson(
-      json.decode(jsonStr) as Map<String, dynamic>,
-    );
-    await windowManager.setBounds(
-      Rect.fromLTWH(
+    try {
+      final lastState = WindowStateModel.fromJson(
+        json.decode(jsonStr) as Map<String, dynamic>,
+      );
+      if (!_isValidWindowBounds(
         lastState.x,
         lastState.y,
         lastState.width,
         lastState.height,
-      ),
-    );
-    return lastState;
+      )) {
+        _storage.remove(StorageKey.windowState.name);
+        return null;
+      }
+      await windowManager.setBounds(
+        Rect.fromLTWH(
+          lastState.x,
+          lastState.y,
+          lastState.width,
+          lastState.height,
+        ),
+      );
+      return lastState;
+    } catch (_) {
+      _storage.remove(StorageKey.windowState.name);
+      return null;
+    }
   }
 
   Future<void> _saveWindowState() async {
     if (!PlatformUtils.isDesktop || !enableWindowState.value) return;
+    if (await windowManager.isMinimized()) return;
     final size = await windowManager.getSize();
     final pos = await windowManager.getPosition();
+    if (!_isValidWindowBounds(pos.dx, pos.dy, size.width, size.height)) {
+      return;
+    }
     final state = WindowStateModel(
       x: pos.dx,
       y: pos.dy,
