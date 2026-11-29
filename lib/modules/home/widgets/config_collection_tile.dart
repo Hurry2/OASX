@@ -73,10 +73,8 @@ class _ConfigCollectionTileState extends State<ConfigCollectionTile> {
             context,
             widget.controller.scriptCollectionStateFor(widget.script),
           );
-          // 悬浮时才显示操作按钮；横向模式下改为右上角悬浮胶囊，不挤占文字宽度
-          final showActions = widget.horizontal
-              ? _isHovered
-              : (_isHovered || isActive);
+          // 悬浮时才显示操作按钮；纵向（手机端）无 hover，始终显示操作按钮
+          final showActions = widget.horizontal ? _isHovered : true;
           final powerButton = _PowerButton(
             onTogglePower: widget.onTogglePower,
             compact: widget.horizontal,
@@ -232,7 +230,7 @@ class _ConfigCollectionTileState extends State<ConfigCollectionTile> {
                 maxWidth: showLinkCheckbox ? 304 : 272,
               ),
               child: SizedBox(
-                height: 56,
+                height: 62,
                 child: IntrinsicWidth(child: tileContent),
               ),
             );

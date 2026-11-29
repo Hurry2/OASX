@@ -203,14 +203,55 @@ class _TaskActionBar extends StatelessWidget {
     required this.onQuickRun,
     required this.onQuickWait,
     required this.onEditTask,
+    this.compact = false,
   });
 
   final VoidCallback? onQuickRun;
   final VoidCallback? onQuickWait;
   final VoidCallback? onEditTask;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    if (compact) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _TaskActionIcon(
+            icon: Icons.flash_on_rounded,
+            tooltip: I18n.homeQuickRun.tr,
+            onPressed: onQuickRun,
+            size: 36,
+          ),
+          SizedBox(
+            width: 36,
+            height: 36,
+            child: PopupMenuButton<String>(
+              padding: EdgeInsets.zero,
+              icon: const Icon(Icons.more_vert_rounded, size: 20),
+              onSelected: (value) {
+                if (value == 'wait') {
+                  onQuickWait?.call();
+                } else if (value == 'edit') {
+                  onEditTask?.call();
+                }
+              },
+              itemBuilder: (context) => [
+                if (onQuickWait != null)
+                  PopupMenuItem(
+                    value: 'wait',
+                    child: Text(I18n.homeQuickWait.tr),
+                  ),
+                PopupMenuItem(
+                  value: 'edit',
+                  child: Text(I18n.homeOpenTaskParams.tr),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -239,11 +280,13 @@ class _TaskActionIcon extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
+    this.size = 40,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -251,7 +294,7 @@ class _TaskActionIcon extends StatelessWidget {
       tooltip: tooltip,
       padding: EdgeInsets.zero,
       visualDensity: VisualDensity.compact,
-      constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+      constraints: BoxConstraints.tightFor(width: size, height: size),
       onPressed: onPressed,
       icon: Icon(icon),
     );

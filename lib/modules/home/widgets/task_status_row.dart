@@ -47,6 +47,7 @@ class TaskStatusRow extends StatelessWidget {
     required this.onDismissed,
     required this.dragEnabled,
     required this.swipeEnabled,
+    this.compactActions = false,
     required this.activeDragPayload,
   });
 
@@ -63,8 +64,10 @@ class TaskStatusRow extends StatelessWidget {
   final ValueChanged<String> onDismissed;
   final bool dragEnabled;
   final bool swipeEnabled;
+  final bool compactActions;
   final ConfigDragPayload? activeDragPayload;
   static const double _actionExtent = 132;
+  static const double _compactActionExtent = 72;
 
   @override
   Widget build(BuildContext context) {
@@ -79,22 +82,27 @@ class TaskStatusRow extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: _borderColor(context)),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: SplitScrollRow(
-            minHeight: 40,
-            trailingExtent: _actionExtent,
-            trailingBackgroundColor: rowBackground,
-            trailing: _TaskActionBar(
-              onQuickRun: !quickScheduleLocked && canQuickSchedule
-                  ? () => onQuickRun(task.name)
-                  : null,
-              onQuickWait: !quickScheduleLocked && canQuickSchedule
-                  ? () => onQuickWait(task.name)
-                  : null,
-              onEditTask: () => onEditTask(task.name),
-            ),
-            leading: Row(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: compactActions ? () => onEditTask(task.name) : null,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: SplitScrollRow(
+              minHeight: 40,
+              trailingExtent:
+                  compactActions ? _compactActionExtent : _actionExtent,
+              trailingBackgroundColor: rowBackground,
+              trailing: _TaskActionBar(
+                compact: compactActions,
+                onQuickRun: !quickScheduleLocked && canQuickSchedule
+                    ? () => onQuickRun(task.name)
+                    : null,
+                onQuickWait: !quickScheduleLocked && canQuickSchedule
+                    ? () => onQuickWait(task.name)
+                    : null,
+                onEditTask: () => onEditTask(task.name),
+              ),
+              leading: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 _TaskTypeIcon(type: task.type),
@@ -106,7 +114,8 @@ class TaskStatusRow extends StatelessWidget {
                   onSetNextRun: onSetNextRun,
                   dragEnabled: dragEnabled,
                 ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

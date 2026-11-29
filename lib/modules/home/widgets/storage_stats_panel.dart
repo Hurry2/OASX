@@ -119,6 +119,10 @@ class _StorageStatsPanelState extends State<StorageStatsPanel> {
                 compact: isCompact,
               ),
               SizedBox(height: isCompact ? 8 : _kStoragePanelSpacing),
+              if (!isCompact && widget.showScreenshot) ...[
+                LastScreenshotPanel(scriptName: widget.scriptName),
+                const SizedBox(height: _kStoragePanelSpacing),
+              ],
               Expanded(
                 child: day == null
                     ? _StorageStatsPlaceholder(
@@ -134,10 +138,6 @@ class _StorageStatsPanelState extends State<StorageStatsPanel> {
                               forcedColumns: widget.forcedColumns,
                             )),
               ),
-              if (widget.showScreenshot) ...[
-                const SizedBox(height: _kStoragePanelSpacing),
-                LastScreenshotPanel(scriptName: widget.scriptName),
-              ],
             ],
           );
         }),

@@ -68,6 +68,18 @@ class ActiveConfigPanel extends StatelessWidget {
               .quickSchedulableTaskNamesFor(script)
               .isNotEmpty;
           final isBulkIdle = bulkMode == HomeBulkQuickScheduleMode.none;
+          final isSinglePane = layoutMode == HomeWorkbenchLayoutMode.singlePane;
+          final displayedTabs = isSinglePane
+              ? const <HomeWorkbenchTab>[
+                  HomeWorkbenchTab.status,
+                  HomeWorkbenchTab.tasks,
+                  HomeWorkbenchTab.logs,
+                  HomeWorkbenchTab.storageStats,
+                ]
+              : tabs;
+          final resolvedTab = displayedTabs.contains(currentTab)
+              ? currentTab
+              : HomeWorkbenchTab.status;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -77,12 +89,12 @@ class ActiveConfigPanel extends StatelessWidget {
                     IconButton(
                       tooltip: I18n.scriptList.tr,
                       onPressed: onBackToScripts,
-                      iconSize: 16,
+                      iconSize: isSinglePane ? 20 : 16,
                       visualDensity: VisualDensity.compact,
                       padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 28,
-                        height: 28,
+                      constraints: BoxConstraints.tightFor(
+                        width: isSinglePane ? 34 : 28,
+                        height: isSinglePane ? 34 : 28,
                       ),
                       icon: const Icon(Icons.arrow_back_rounded),
                     ),
@@ -101,31 +113,33 @@ class ActiveConfigPanel extends StatelessWidget {
                       ),
                     ),
                   ),
-                  _BulkQuickScheduleButton(
-                    icon: Icons.flash_on_rounded,
-                    tooltip: I18n.homeQuickRunAll.tr,
-                    loading: bulkMode == HomeBulkQuickScheduleMode.runNow,
-                    onPressed: isBulkIdle && hasBulkTasks
-                        ? onBulkQuickRun
-                        : null,
-                  ),
-                  _BulkQuickScheduleButton(
-                    icon: Icons.schedule_rounded,
-                    tooltip: I18n.homeQuickWaitAll.tr,
-                    loading: bulkMode == HomeBulkQuickScheduleMode.waitNow,
-                    onPressed: isBulkIdle && hasBulkTasks
-                        ? onBulkQuickWait
-                        : null,
-                  ),
+                  if (!isSinglePane) ...[
+                    _BulkQuickScheduleButton(
+                      icon: Icons.flash_on_rounded,
+                      tooltip: I18n.homeQuickRunAll.tr,
+                      loading: bulkMode == HomeBulkQuickScheduleMode.runNow,
+                      onPressed: isBulkIdle && hasBulkTasks
+                          ? onBulkQuickRun
+                          : null,
+                    ),
+                    _BulkQuickScheduleButton(
+                      icon: Icons.schedule_rounded,
+                      tooltip: I18n.homeQuickWaitAll.tr,
+                      loading: bulkMode == HomeBulkQuickScheduleMode.waitNow,
+                      onPressed: isBulkIdle && hasBulkTasks
+                          ? onBulkQuickWait
+                          : null,
+                    ),
+                  ],
                   IconButton(
                     tooltip: isRunning ? I18n.stop.tr : I18n.run.tr,
                     onPressed: () => onTogglePower(script.name, !isRunning),
-                    iconSize: 24,
+                    iconSize: isSinglePane ? 22 : 24,
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 40,
-                      height: 40,
+                    constraints: BoxConstraints.tightFor(
+                      width: isSinglePane ? 36 : 40,
+                      height: isSinglePane ? 36 : 40,
                     ),
                     icon: Icon(
                       Icons.power_settings_new_rounded,
@@ -134,6 +148,15 @@ class ActiveConfigPanel extends StatelessWidget {
                           : Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
+                  if (isSinglePane)
+                    _MobileWorkspaceMoreMenu(
+                      canBulkSchedule: isBulkIdle && hasBulkTasks,
+                      onBulkQuickRun: onBulkQuickRun,
+                      onBulkQuickWait: onBulkQuickWait,
+                      onOpenStats: () => _openStatsDialog(context),
+                      onOpenClickStats: () =>
+                          _openClickStatsDialog(context, script.name),
+                    ),
                   if (onExpandRightSidebar != null) const SizedBox(width: 4),
                   if (onExpandRightSidebar != null)
                     IconButton.filledTonal(
@@ -157,13 +180,14 @@ class ActiveConfigPanel extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               _PillTabSwitch<HomeWorkbenchTab>(
-                tabs: tabs,
-                currentTab: currentTab,
+                tabs: displayedTabs,
+                currentTab: resolvedTab,
                 labelOf: _tabLabel,
                 onTap: onChangeTab,
+                expanded: isSinglePane,
               ),
               const SizedBox(height: 8),
-              Expanded(child: _buildTabContent(script, currentTab)),
+              Expanded(child: _buildTabContent(script, resolvedTab)),
             ],
           );
         }),
@@ -176,6 +200,7 @@ class ActiveConfigPanel extends StatelessWidget {
       HomeWorkbenchTab.status => TaskStatusPanel(
         controller: controller,
         scriptModel: script,
+        compactActions: layoutMode == HomeWorkbenchLayoutMode.singlePane,
         canQuickScheduleTask: (taskName) =>
             controller.canQuickScheduleTask(script, taskName),
         onSetNextRun: onSetNextRun,
@@ -201,6 +226,88 @@ class ActiveConfigPanel extends StatelessWidget {
         scriptName: script.name,
       ),
     };
+  }
+
+  Future<void> _openStatsDialog(BuildContext context) {
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.all(16),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760, maxHeight: 680),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.bar_chart_rounded,
+                      size: 18,
+                      color: Theme.of(dialogContext).colorScheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      I18n.homeStatsTab.tr,
+                      style: Theme.of(dialogContext).textTheme.titleMedium,
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+                const Divider(height: 12),
+                const Expanded(child: ScriptStatisticsPanel()),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openClickStatsDialog(BuildContext context, String scriptName) {
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.all(16),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 820, maxHeight: 680),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.local_fire_department_rounded,
+                      size: 18,
+                      color: Colors.deepOrange.shade500,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      I18n.homeClickStatsTab.tr,
+                      style: Theme.of(dialogContext).textTheme.titleMedium,
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+                const Divider(height: 12),
+                Expanded(
+                  child: WorkbenchClickStatisticsPanel(scriptName: scriptName),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   String _tabLabel(HomeWorkbenchTab value) {
@@ -259,57 +366,124 @@ class _PillTabSwitch<T> extends StatelessWidget {
     required this.currentTab,
     required this.labelOf,
     required this.onTap,
+    this.expanded = false,
   });
 
   final List<T> tabs;
   final T currentTab;
   final String Function(T) labelOf;
   final void Function(T) onTap;
+  final bool expanded;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final items = tabs.map((tab) {
+      final isSelected = tab == currentTab;
+      final pill = InkWell(
+        borderRadius: BorderRadius.circular(6),
+        onTap: () => onTap(tab),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: isSelected ? scheme.primaryContainer : Colors.transparent,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(
+            labelOf(tab),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: isSelected
+                  ? scheme.onPrimaryContainer
+                  : scheme.onSurfaceVariant,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+        ),
+      );
+      return expanded ? Expanded(child: pill) : pill;
+    }).toList();
+
+    final bar = Container(
+      width: expanded ? double.infinity : null,
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
+        children: items,
+      ),
+    );
+    if (expanded) {
+      return bar;
+    }
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      child: Container(
-        padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: tabs.map((tab) {
-            final isSelected = tab == currentTab;
-            return InkWell(
-              borderRadius: BorderRadius.circular(6),
-              onTap: () => onTap(tab),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 140),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? scheme.primaryContainer
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  labelOf(tab),
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: isSelected
-                        ? scheme.onPrimaryContainer
-                        : scheme.onSurfaceVariant,
-                    fontWeight:
-                        isSelected ? FontWeight.w600 : FontWeight.w400,
-                  ),
-                ),
-              ),
-            );
-          }).toList(),
-        ),
+      child: bar,
+    );
+  }
+}
+
+class _MobileWorkspaceMoreMenu extends StatelessWidget {
+  const _MobileWorkspaceMoreMenu({
+    required this.canBulkSchedule,
+    required this.onBulkQuickRun,
+    required this.onBulkQuickWait,
+    required this.onOpenStats,
+    required this.onOpenClickStats,
+  });
+
+  final bool canBulkSchedule;
+  final Future<void> Function() onBulkQuickRun;
+  final Future<void> Function() onBulkQuickWait;
+  final VoidCallback onOpenStats;
+  final VoidCallback onOpenClickStats;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: 36,
+      child: PopupMenuButton<String>(
+        padding: EdgeInsets.zero,
+        icon: const Icon(Icons.more_vert_rounded, size: 20),
+        onSelected: (value) {
+          switch (value) {
+            case 'run_all':
+              onBulkQuickRun();
+            case 'wait_all':
+              onBulkQuickWait();
+            case 'stats':
+              onOpenStats();
+            case 'click_stats':
+              onOpenClickStats();
+          }
+        },
+        itemBuilder: (context) => [
+          PopupMenuItem(
+            value: 'run_all',
+            enabled: canBulkSchedule,
+            child: Text(I18n.homeQuickRunAll.tr),
+          ),
+          PopupMenuItem(
+            value: 'wait_all',
+            enabled: canBulkSchedule,
+            child: Text(I18n.homeQuickWaitAll.tr),
+          ),
+          const PopupMenuDivider(),
+          PopupMenuItem(
+            value: 'stats',
+            child: Text(I18n.homeStatsTab.tr),
+          ),
+          PopupMenuItem(
+            value: 'click_stats',
+            child: Text(I18n.homeClickStatsTab.tr),
+          ),
+        ],
       ),
     );
   }

@@ -107,6 +107,10 @@ extension HomeDashboardWorkspaceX on HomeDashboardController {
     if (workbenchLayoutMode.value == HomeWorkbenchLayoutMode.threePane) {
       return true;
     }
+    if (workbenchLayoutMode.value == HomeWorkbenchLayoutMode.singlePane &&
+        workbenchPage.value == HomeWorkbenchPage.workspace) {
+      return true;
+    }
     return activeWorkbenchTab.value == HomeWorkbenchTab.stats;
   }
 

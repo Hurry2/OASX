@@ -16,6 +16,7 @@ class TaskStatusPanel extends StatefulWidget {
     required this.onQuickRun,
     required this.onQuickWait,
     required this.onEditTask,
+    this.compactActions = false,
   });
 
   final HomeDashboardController controller;
@@ -25,6 +26,7 @@ class TaskStatusPanel extends StatefulWidget {
   final Future<void> Function(String taskName) onQuickRun;
   final Future<void> Function(String taskName) onQuickWait;
   final Future<void> Function(String taskName) onEditTask;
+  final bool compactActions;
 
   @override
   State<TaskStatusPanel> createState() => _TaskStatusPanelState();
@@ -96,6 +98,7 @@ class _TaskStatusPanelState extends State<TaskStatusPanel> {
                         onDismissed: _markTaskHidden,
                         dragEnabled: widget.controller.canUseDesktopDragCopy,
                         swipeEnabled: !_isSwipeDisabled(task),
+                        compactActions: widget.compactActions,
                         activeDragPayload: dragPayload,
                       );
                     },

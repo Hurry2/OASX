@@ -151,7 +151,7 @@ class _ConfigCollectionPanelState extends State<ConfigCollectionPanel> {
                 _buildHorizontalToolbar(context),
                 const SizedBox(height: 8),
                 SizedBox(
-                  height: 60,
+                  height: 66,
                   child: hasConfigs
                       ? listView
                       : Center(
