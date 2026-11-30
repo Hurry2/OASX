@@ -264,6 +264,56 @@ class _WeeklyPlannerViewState extends State<WeeklyPlannerView> {
                         ),
                       ),
                     ),
+                    Obx(() {
+                      final filterDay = _controller.filterDay.value;
+                      final targetDay = filterDay > 0
+                          ? filterDay
+                          : (_controller.summary.value?.todayWeekday ??
+                              DateTime.now().weekday);
+                      if (!_controller.isTaskCompletedOnWeekday(
+                        task,
+                        targetDay,
+                      )) {
+                        return const SizedBox.shrink();
+                      }
+                      final badgeText = filterDay > 0 ? '当天已完成' : '今日已完成';
+                      return Padding(
+                        padding: const EdgeInsets.only(left: 6),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.green.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: Colors.green.withValues(alpha: 0.45),
+                              width: 0.7,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.check_circle_rounded,
+                                size: 11,
+                                color: Colors.green,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                badgeText,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.green,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
                   ],
                 ),
                 Text(

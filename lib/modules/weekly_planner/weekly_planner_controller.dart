@@ -1,6 +1,47 @@
+import 'dart:async';
+
 import 'package:get/get.dart';
 import 'package:oasx/api/api_client.dart';
 import 'package:oasx/modules/weekly_planner/models/weekly_planner_models.dart';
+
+/// Filters [dateKeys] (`YYYY-MM-DD`) to dates within the current week
+/// (Monday through Sunday) containing [referenceDate].
+List<String> filterCurrentWeekDateKeys(
+  Iterable<String> dateKeys, {
+  DateTime? referenceDate,
+}) {
+  final now = referenceDate ?? DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final weekStart = today.subtract(Duration(days: today.weekday - 1));
+  final weekEnd = weekStart.add(const Duration(days: 6));
+  final result = <String>[];
+  for (final raw in dateKeys) {
+    final trimmed = raw.trim();
+    final parsed = DateTime.tryParse(trimmed);
+    if (parsed == null) continue;
+    final day = DateTime(parsed.year, parsed.month, parsed.day);
+    if (!day.isBefore(weekStart) && !day.isAfter(weekEnd)) {
+      result.add(trimmed);
+    }
+  }
+  return result;
+}
+
+/// Maps a weekly planner task key or title (lowercase) to additional
+/// statistics task keys (lowercase) that count as completing it.
+const List<String> _sixRealmsStatKeys = [
+  'moonsea',
+  'peacockkingdom',
+  '月之海椒图',
+  '孔雀国觉',
+];
+
+const Map<String, List<String>> _taskCompletionAliases = {
+  'sixrealms': _sixRealmsStatKeys,
+  'sixrealmsgate': _sixRealmsStatKeys,
+  'six_realms_gate': _sixRealmsStatKeys,
+  '六道之门': _sixRealmsStatKeys,
+};
 
 /// Manages weekly task counts and schedule editing for an OAS config.
 class WeeklyPlannerController extends GetxController {
@@ -12,20 +53,71 @@ class WeeklyPlannerController extends GetxController {
   final filterDay = 0.obs;
   final onlyWeekly = true.obs;
   final searchQuery = ''.obs;
+  final completedTasksByWeekday = <int, Set<String>>{}.obs;
+
+  /// Returns whether [task] has a recorded execution on [weekday] (`1`..`7`)
+  /// within the current week.
+  bool isTaskCompletedOnWeekday(WeeklyPlannerTask task, int weekday) {
+    final dayTasks = completedTasksByWeekday[weekday];
+    if (dayTasks == null || dayTasks.isEmpty) return false;
+    return _matchesAnyCompletedKey(task, dayTasks);
+  }
+
+  /// Returns whether [task] has at least one recorded execution this week.
+  bool isTaskCompletedThisWeek(WeeklyPlannerTask task) {
+    for (final dayTasks in completedTasksByWeekday.values) {
+      if (_matchesAnyCompletedKey(task, dayTasks)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  bool _matchesAnyCompletedKey(
+    WeeklyPlannerTask task,
+    Set<String> completedKeys,
+  ) {
+    final candidates = <String>{
+      task.task.trim().toLowerCase(),
+      task.title.trim().toLowerCase(),
+      task.displayTitle.trim().toLowerCase(),
+    }..removeWhere((e) => e.isEmpty);
+
+    for (final key in candidates) {
+      if (completedKeys.contains(key)) {
+        return true;
+      }
+      final aliases = _taskCompletionAliases[key];
+      if (aliases != null &&
+          aliases.any(
+            (alias) => completedKeys.any(
+              (statKey) => statKey == alias || statKey.contains(alias),
+            ),
+          )) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   Future<void> loadForConfig(String scriptName, {bool force = false}) async {
     final trimmed = scriptName.trim();
     if (trimmed.isEmpty) {
       activeScript.value = '';
       summary.value = null;
+      completedTasksByWeekday.clear();
       return;
     }
     if (!force && activeScript.value == trimmed && summary.value != null) {
       return;
     }
+    if (activeScript.value != trimmed) {
+      completedTasksByWeekday.clear();
+    }
     activeScript.value = trimmed;
     loading.value = true;
     error.value = '';
+    unawaited(_loadCurrentWeekCompletedTasks(trimmed));
     try {
       final loaded = await ApiClient().getWeeklyPlannerSummary(trimmed);
       summary.value = loaded;
@@ -36,6 +128,47 @@ class WeeklyPlannerController extends GetxController {
       error.value = e.toString();
     } finally {
       loading.value = false;
+    }
+  }
+
+  Future<void> _loadCurrentWeekCompletedTasks(String scriptName) async {
+    try {
+      final dateList = await ApiClient().getScriptStatisticsDates(scriptName);
+      if (activeScript.value != scriptName) return;
+      final currentWeekDates = filterCurrentWeekDateKeys(dateList.dates);
+      if (currentWeekDates.isEmpty) {
+        completedTasksByWeekday.clear();
+        return;
+      }
+      final days = await Future.wait(
+        currentWeekDates.map((dateKey) async {
+          final day =
+              await ApiClient().getScriptStatisticsDay(scriptName, dateKey);
+          return MapEntry(dateKey, day);
+        }),
+      );
+      if (activeScript.value != scriptName) return;
+      final byWeekday = <int, Set<String>>{};
+      for (final entry in days) {
+        final parsedDate = DateTime.tryParse(entry.key);
+        if (parsedDate == null) continue;
+        final dayTasks =
+            byWeekday.putIfAbsent(parsedDate.weekday, () => <String>{});
+        for (final taskEntry in entry.value.tasks.entries) {
+          if (taskEntry.value.runCount > 0 ||
+              taskEntry.value.totalDurationSeconds > 0) {
+            final key = taskEntry.key.trim().toLowerCase();
+            if (key.isNotEmpty) {
+              dayTasks.add(key);
+            }
+          }
+        }
+      }
+      completedTasksByWeekday
+        ..clear()
+        ..addAll(byWeekday);
+    } catch (_) {
+      // Keep the weekly planner usable if statistics are unavailable.
     }
   }
 

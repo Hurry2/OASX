@@ -124,7 +124,14 @@ class _WeeklyCountStripState extends State<WeeklyCountStrip> {
                             child: Row(
                               children: [
                                 for (var i = 0; i < dayTasks.length; i++) ...[
-                                  _TaskPreviewPill(task: dayTasks[i]),
+                                  _TaskPreviewPill(
+                                    task: dayTasks[i],
+                                    completed: _controller
+                                        .isTaskCompletedOnWeekday(
+                                      dayTasks[i],
+                                      selectedDay,
+                                    ),
+                                  ),
                                   if (i < dayTasks.length - 1) const SizedBox(width: 6),
                                 ],
                               ],
@@ -269,9 +276,13 @@ class _DayCountChip extends StatelessWidget {
 }
 
 class _TaskPreviewPill extends StatelessWidget {
-  const _TaskPreviewPill({required this.task});
+  const _TaskPreviewPill({
+    required this.task,
+    this.completed = false,
+  });
 
   final WeeklyPlannerTask task;
+  final bool completed;
 
   String get _timeLabel {
     if (task.nextRun.length >= 16) {
@@ -284,18 +295,32 @@ class _TaskPreviewPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final timeStr = _timeLabel;
+    final bgColor = completed
+        ? Colors.green.withValues(alpha: 0.14)
+        : (task.isWeeklyMenu
+            ? scheme.secondaryContainer.withValues(alpha: 0.6)
+            : scheme.surfaceContainerHighest.withValues(alpha: 0.55));
+    final borderColor = completed
+        ? Colors.green.withValues(alpha: 0.55)
+        : scheme.outlineVariant;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: task.isWeeklyMenu
-            ? scheme.secondaryContainer.withValues(alpha: 0.6)
-            : scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        color: bgColor,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: scheme.outlineVariant, width: 0.7),
+        border: Border.all(color: borderColor, width: 0.7),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (completed) ...[
+            const Icon(
+              Icons.check_circle_rounded,
+              size: 13,
+              color: Colors.green,
+            ),
+            const SizedBox(width: 4),
+          ],
           Text(
             task.extraLabel.isNotEmpty
                 ? '${task.displayTitle}·${task.extraLabel}'
