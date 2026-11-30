@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:oasx/modules/home/controllers/dashboard_controller.dart';
 
+/// Displays script runtime state with high contrast and distinct shapes
+/// (solid bright green for running vs hollow grey ring for stopped).
 class ConfigStateIndicator extends StatelessWidget {
   const ConfigStateIndicator({
     super.key,
@@ -16,7 +18,7 @@ class ConfigStateIndicator extends StatelessWidget {
     final palette = _paletteFor(state, context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: palette.color.withValues(alpha: 0.12),
+        color: palette.color.withValues(alpha: palette.bgAlpha),
         shape: BoxShape.circle,
       ),
       child: SizedBox(
@@ -38,24 +40,29 @@ class ConfigStateIndicator extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return switch (value) {
       HomeScriptStateFilter.running => const _StatePalette(
-          color: Colors.green,
-          icon: Icons.circle_rounded,
+          color: Color(0xFF00C853),
+          icon: Icons.circle,
+          bgAlpha: 0.18,
         ),
-      HomeScriptStateFilter.abnormal => const _StatePalette(
-          color: Colors.orange,
-          icon: Icons.circle_rounded,
+      HomeScriptStateFilter.abnormal => _StatePalette(
+          color: Colors.orange.shade700,
+          icon: Icons.circle,
+          bgAlpha: 0.16,
         ),
-      HomeScriptStateFilter.stopped => const _StatePalette(
-          color: Colors.grey,
-          icon: Icons.donut_large,
+      HomeScriptStateFilter.stopped => _StatePalette(
+          color: Colors.grey.shade600,
+          icon: Icons.radio_button_unchecked_rounded,
+          bgAlpha: 0.08,
         ),
       HomeScriptStateFilter.offline => const _StatePalette(
           color: Colors.blue,
           icon: Icons.browser_updated_rounded,
+          bgAlpha: 0.12,
         ),
       HomeScriptStateFilter.all => _StatePalette(
           color: scheme.outline,
-          icon: Icons.circle,
+          icon: Icons.radio_button_unchecked_rounded,
+          bgAlpha: 0.08,
         ),
     };
   }
@@ -65,8 +72,10 @@ class _StatePalette {
   const _StatePalette({
     required this.color,
     required this.icon,
+    required this.bgAlpha,
   });
 
   final Color color;
   final IconData icon;
+  final double bgAlpha;
 }

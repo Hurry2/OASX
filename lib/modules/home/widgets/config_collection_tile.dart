@@ -69,10 +69,10 @@ class _ConfigCollectionTileState extends State<ConfigCollectionTile> {
                         alpha: 0.45,
                       )
                     : theme.cardColor);
-          final accentColor = _accentColor(
-            context,
-            widget.controller.scriptCollectionStateFor(widget.script),
+          final scriptState = widget.controller.scriptCollectionStateFor(
+            widget.script,
           );
+          final accentColor = _accentColor(context, scriptState);
           // 悬浮时才显示操作按钮；纵向（手机端）无 hover，始终显示操作按钮
           final showActions = widget.horizontal ? _isHovered : true;
           final powerButton = _PowerButton(
@@ -118,6 +118,7 @@ class _ConfigCollectionTileState extends State<ConfigCollectionTile> {
                           script: widget.script,
                           compact: !widget.horizontal && isCompact,
                           horizontal: widget.horizontal,
+                          state: scriptState,
                           accentColor: accentColor,
                           dragHandle: widget.dragHandle,
                           showActions: showActions,
@@ -242,13 +243,12 @@ class _ConfigCollectionTileState extends State<ConfigCollectionTile> {
   }
 
   Color _accentColor(BuildContext context, HomeScriptStateFilter value) {
-    final scheme = Theme.of(context).colorScheme;
     return switch (value) {
-      HomeScriptStateFilter.running => Colors.green.shade600,
-      HomeScriptStateFilter.stopped => scheme.outline,
+      HomeScriptStateFilter.running => const Color(0xFF00C853),
+      HomeScriptStateFilter.stopped => Colors.grey.shade500,
       HomeScriptStateFilter.abnormal => Colors.orange.shade700,
       HomeScriptStateFilter.offline => Colors.orange.shade700,
-      HomeScriptStateFilter.all => scheme.outline,
+      HomeScriptStateFilter.all => Colors.grey.shade500,
     };
   }
 }
@@ -258,6 +258,7 @@ class _ScriptMeta extends StatelessWidget {
     required this.script,
     required this.compact,
     required this.horizontal,
+    required this.state,
     required this.accentColor,
     required this.dragHandle,
     required this.showActions,
@@ -268,6 +269,7 @@ class _ScriptMeta extends StatelessWidget {
   final ScriptModel script;
   final bool compact;
   final bool horizontal;
+  final HomeScriptStateFilter state;
   final Color accentColor;
   final Widget? dragHandle;
   final bool showActions;
@@ -332,13 +334,35 @@ class _ScriptMeta extends StatelessWidget {
                   children: [
                     if (horizontal) ...[
                       Container(
-                        key: ValueKey<String>('config-accent-bar-${script.name}'),
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: accentColor,
-                          shape: BoxShape.circle,
+                        key: ValueKey<String>(
+                          'config-accent-bar-${script.name}',
                         ),
+                        width: 9,
+                        height: 9,
+                        decoration: state == HomeScriptStateFilter.stopped ||
+                                state == HomeScriptStateFilter.all
+                            ? BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: accentColor,
+                                  width: 1.8,
+                                ),
+                              )
+                            : BoxDecoration(
+                                color: accentColor,
+                                shape: BoxShape.circle,
+                                boxShadow: state == HomeScriptStateFilter.running
+                                    ? [
+                                        BoxShadow(
+                                          color: accentColor.withValues(
+                                            alpha: 0.45,
+                                          ),
+                                          blurRadius: 4,
+                                          spreadRadius: 0.5,
+                                        ),
+                                      ]
+                                    : null,
+                              ),
                       ),
                       const SizedBox(width: 6),
                     ],

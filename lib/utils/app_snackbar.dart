@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:oasx/utils/platform_utils.dart';
 
-/// Shows a bottom-aligned floating notification that never obscures the top
-/// caption bar, Settings button, or device switcher.
+/// Shows a bottom-aligned floating notification that avoids obscuring the top
+/// caption bar on desktop and the bottom navigation bar on mobile.
 SnackbarController showAppSnackbar(
   String title,
   String message, {
@@ -11,12 +12,20 @@ SnackbarController showAppSnackbar(
 }) {
   final context = Get.context;
   final scheme = context != null ? Theme.of(context).colorScheme : null;
+  final bottomPadding = context != null
+      ? MediaQuery.viewPaddingOf(context).bottom
+      : 0.0;
+  final bottomMargin = PlatformUtils.usesDesktopLayout
+      ? 16.0
+      : 92.0 + bottomPadding;
   return Get.snackbar(
     title,
     message,
     snackPosition: SnackPosition.BOTTOM,
+    isDismissible: true,
+    dismissDirection: DismissDirection.horizontal,
     maxWidth: 420,
-    margin: const EdgeInsets.only(bottom: 16, left: 16, right: 16),
+    margin: EdgeInsets.only(bottom: bottomMargin, left: 16, right: 16),
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     borderRadius: 12,
     backgroundColor: isError
