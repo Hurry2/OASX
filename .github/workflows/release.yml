@@ -299,44 +299,44 @@ jobs:
         run: |
           if [[ -n "${ANDROID_KEYSTORE_BASE64}" ]]; then
             python3 - <<'PY'
-import base64
-import os
-from pathlib import Path
+          import base64
+          import os
+          from pathlib import Path
 
-raw = os.environ.get("ANDROID_KEYSTORE_BASE64", "").strip()
-if raw.startswith("ANDROID_KEYSTORE_BASE64="):
-    raw = raw.split("=", 1)[1].strip()
-cleaned = "".join(raw.split())
-if not cleaned:
-    raise SystemExit("ANDROID_KEYSTORE_BASE64 is empty after stripping whitespace.")
-padding = (-len(cleaned)) % 4
-if padding:
-    cleaned += "=" * padding
-try:
-    data = base64.b64decode(cleaned, validate=True)
-except Exception as exc:
-    raise SystemExit(f"Invalid ANDROID_KEYSTORE_BASE64 (len={len(cleaned)}): {exc}")
-Path("android/app/oasx-release.jks").write_bytes(data)
+          raw = os.environ.get("ANDROID_KEYSTORE_BASE64", "").strip()
+          if raw.startswith("ANDROID_KEYSTORE_BASE64="):
+              raw = raw.split("=", 1)[1].strip()
+          cleaned = "".join(raw.split())
+          if not cleaned:
+              raise SystemExit("ANDROID_KEYSTORE_BASE64 is empty after stripping whitespace.")
+          padding = (-len(cleaned)) % 4
+          if padding:
+              cleaned += "=" * padding
+          try:
+              data = base64.b64decode(cleaned, validate=True)
+          except Exception as exc:
+              raise SystemExit(f"Invalid ANDROID_KEYSTORE_BASE64 (len={len(cleaned)}): {exc}")
+          Path("android/app/oasx-release.jks").write_bytes(data)
 
-store_pwd = os.environ.get("ANDROID_KEYSTORE_PASSWORD", "").strip()
-if store_pwd.startswith("ANDROID_KEYSTORE_PASSWORD="):
-    store_pwd = store_pwd.split("=", 1)[1].strip()
-key_pwd = os.environ.get("ANDROID_KEY_PASSWORD", "").strip()
-if key_pwd.startswith("ANDROID_KEY_PASSWORD="):
-    key_pwd = key_pwd.split("=", 1)[1].strip()
-key_alias = os.environ.get("ANDROID_KEY_ALIAS", "").strip()
-if key_alias.startswith("ANDROID_KEY_ALIAS="):
-    key_alias = key_alias.split("=", 1)[1].strip()
+          store_pwd = os.environ.get("ANDROID_KEYSTORE_PASSWORD", "").strip()
+          if store_pwd.startswith("ANDROID_KEYSTORE_PASSWORD="):
+              store_pwd = store_pwd.split("=", 1)[1].strip()
+          key_pwd = os.environ.get("ANDROID_KEY_PASSWORD", "").strip()
+          if key_pwd.startswith("ANDROID_KEY_PASSWORD="):
+              key_pwd = key_pwd.split("=", 1)[1].strip()
+          key_alias = os.environ.get("ANDROID_KEY_ALIAS", "").strip()
+          if key_alias.startswith("ANDROID_KEY_ALIAS="):
+              key_alias = key_alias.split("=", 1)[1].strip()
 
-Path("android/key.properties").write_text(
-    f"storePassword={store_pwd}\n"
-    f"keyPassword={key_pwd or store_pwd}\n"
-    f"keyAlias={key_alias or 'oasx'}\n"
-    "storeFile=oasx-release.jks\n",
-    encoding="utf-8",
-)
-print(f"Configured Android release keystore ({len(data)} bytes).")
-PY
+          Path("android/key.properties").write_text(
+              f"storePassword={store_pwd}\n"
+              f"keyPassword={key_pwd or store_pwd}\n"
+              f"keyAlias={key_alias or 'oasx'}\n"
+              "storeFile=oasx-release.jks\n",
+              encoding="utf-8",
+          )
+          print(f"Configured Android release keystore ({len(data)} bytes).")
+          PY
           else
             echo "ANDROID_KEYSTORE_BASE64 not set; falling back to debug signing."
           fi
