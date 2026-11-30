@@ -85,6 +85,23 @@ class SettingsController extends GetxController {
     _loginConfigChanged = true;
   }
 
+  /// Switches the active login address immediately from Home and records it.
+  bool switchAddressAndRemember(String value) {
+    final next = value.trim();
+    if (next.isEmpty) {
+      return false;
+    }
+    rememberAddress(next);
+    if (address.value == next) {
+      return false;
+    }
+    address.value = next;
+    storage.write(StorageKey.address.name, address.value);
+    syncApiAddress();
+    _loginConfigChanged = false;
+    return true;
+  }
+
   /// 记录一条登录地址历史。
   ///
   /// 只在"提交"时机调用（输入框失焦、离开设置页）；[updateAddress] 每敲一个
@@ -102,6 +119,15 @@ class SettingsController extends GetxController {
     if (updated.length > maxAddressHistory) {
       updated.removeRange(maxAddressHistory, updated.length);
     }
+    _applyAddressHistory(updated);
+  }
+
+  void removeAddressHistory(String value) {
+    final target = value.trim();
+    if (target.isEmpty || !addressHistory.contains(target)) {
+      return;
+    }
+    final updated = List<String>.from(addressHistory)..remove(target);
     _applyAddressHistory(updated);
   }
 

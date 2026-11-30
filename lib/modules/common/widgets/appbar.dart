@@ -30,8 +30,16 @@ PreferredSizeWidget buildPlatformAppBar(
       routePath: routePath,
       trailingActions: trailingActions,
     ),
-    PlatformType.android => _mobileTabletAppbar(context, routePath: routePath),
-    PlatformType.iOS => _mobileTabletAppbar(context, routePath: routePath),
+    PlatformType.android => _mobileTabletAppbar(
+      context,
+      routePath: routePath,
+      trailingActions: trailingActions,
+    ),
+    PlatformType.iOS => _mobileTabletAppbar(
+      context,
+      routePath: routePath,
+      trailingActions: trailingActions,
+    ),
     PlatformType.web => _webAppbar(
       context,
       routePath: routePath,
@@ -96,10 +104,12 @@ PreferredSizeWidget _webAppbar(
 PreferredSizeWidget _mobileTabletAppbar(
   BuildContext context, {
   String? routePath,
+  List<Widget> trailingActions = const [],
 }) {
   return AppBar(
     title: getTitle(context, routePath: routePath),
     automaticallyImplyLeading: _shouldAutoImplyLeading(),
+    actions: trailingActions.isEmpty ? null : trailingActions,
   );
 }
 

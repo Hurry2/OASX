@@ -114,6 +114,7 @@ class _LoginInputFieldState extends State<_LoginInputField> {
                     history: _settingsController.addressHistory,
                     current: _settingsController.address.value,
                     onSelected: _applyAddress,
+                    onRemove: _settingsController.removeAddressHistory,
                     onClear: _settingsController.clearAddressHistory,
                   )
                 : const SizedBox.square(dimension: _suffixSlot),
@@ -189,18 +190,19 @@ class _AddressHistoryMenu extends StatelessWidget {
     required this.history,
     required this.current,
     required this.onSelected,
+    required this.onRemove,
     required this.onClear,
   });
 
   /// 「清空历史」的哨兵值，用不可见字符开头，不会和真实地址冲突。
   static const String _clearValue = '\u0000clear-address-history';
 
-  static const double _maxEntryWidth = 220;
   static const double _itemHeight = 36;
 
   final List<String> history;
   final String current;
   final ValueChanged<String> onSelected;
+  final ValueChanged<String> onRemove;
   final VoidCallback onClear;
 
   @override
@@ -208,9 +210,12 @@ class _AddressHistoryMenu extends StatelessWidget {
     final theme = Theme.of(context);
     return PopupMenuButton<String>(
       tooltip: I18n.loginAddressHistory.tr,
-      padding: const EdgeInsets.all(6),
-      iconSize: 18,
-      icon: const Icon(Icons.history_rounded),
+      padding: const EdgeInsets.all(4),
+      iconSize: 22,
+      position: PopupMenuPosition.under,
+      offset: const Offset(0, 6),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      icon: const Icon(Icons.arrow_drop_down_rounded),
       onSelected: (value) {
         if (value == _clearValue) {
           onClear();
@@ -241,6 +246,10 @@ class _AddressHistoryMenu extends StatelessWidget {
               child: _AddressHistoryEntry(
                 text: item,
                 selected: item == current,
+                onRemove: () {
+                  Navigator.of(context).pop();
+                  onRemove(item);
+                },
               ),
             ),
           const PopupMenuDivider(),
@@ -267,10 +276,15 @@ class _AddressHistoryMenu extends StatelessWidget {
 }
 
 class _AddressHistoryEntry extends StatelessWidget {
-  const _AddressHistoryEntry({required this.text, required this.selected});
+  const _AddressHistoryEntry({
+    required this.text,
+    required this.selected,
+    required this.onRemove,
+  });
 
   final String text;
   final bool selected;
+  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -278,22 +292,38 @@ class _AddressHistoryEntry extends StatelessWidget {
     final color = selected
         ? theme.colorScheme.primary
         : theme.colorScheme.onSurfaceVariant;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          selected ? Icons.check_rounded : Icons.history_rounded,
-          size: 16,
-          color: color,
-        ),
-        const SizedBox(width: 8),
-        ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: _AddressHistoryMenu._maxEntryWidth,
+    return SizedBox(
+      width: 240,
+      child: Row(
+        children: [
+          Icon(
+            selected ? Icons.check_rounded : Icons.history_rounded,
+            size: 16,
+            color: color,
           ),
-          child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
-        ),
-      ],
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 6),
+          IconButton(
+            tooltip: I18n.delete.tr,
+            onPressed: onRemove,
+            iconSize: 15,
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 24, height: 24),
+            icon: Icon(
+              Icons.close_rounded,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

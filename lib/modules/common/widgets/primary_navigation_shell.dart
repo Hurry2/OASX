@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:oasx/modules/common/widgets/address_switcher_button.dart';
 import 'package:oasx/modules/common/widgets/appbar.dart';
 import 'package:oasx/modules/home/index.dart';
 import 'package:oasx/modules/home/models/home_workbench_layout.dart';
@@ -57,7 +58,13 @@ class _PrimaryNavigationShellState extends State<PrimaryNavigationShell> {
           builtIndexes: _builtIndexes,
         );
         return Scaffold(
-          appBar: buildPlatformAppBar(context, routePath: _routePath),
+          appBar: buildPlatformAppBar(
+            context,
+            routePath: _routePath,
+            trailingActions: _routePath == '/home'
+                ? const [AddressSwitcherButton()]
+                : const [],
+          ),
           resizeToAvoidBottomInset: false,
           body: showRail
               ? Row(

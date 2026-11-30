@@ -3,13 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:oasx/modules/common/widgets/add_config_dialog.dart';
+import 'package:oasx/modules/common/widgets/address_switcher_button.dart';
 import 'package:oasx/modules/common/widgets/appbar.dart';
 import 'package:oasx/modules/home/controllers/dashboard_controller.dart';
 import 'package:oasx/modules/home/widgets/config_workbench.dart';
 import 'package:oasx/modules/server/controllers/server_controller.dart';
 import 'package:oasx/service/script_service.dart';
 import 'package:oasx/translation/i18n_content.dart';
-//import 'package:oasx/utils/check_version.dart';
+import 'package:oasx/utils/app_snackbar.dart';
 import 'package:oasx/utils/platform_utils.dart';
 
 part 'home_view_actions.dart';
@@ -92,6 +93,7 @@ class _HomeViewState extends State<HomeView> {
         routePath: '/home',
         trailingActions: PlatformUtils.usesDesktopLayout
             ? [
+                const AddressSwitcherButton(),
                 IconButton(
                   tooltip: I18n.setting.tr,
                   onPressed: () => Get.toNamed('/settings'),
