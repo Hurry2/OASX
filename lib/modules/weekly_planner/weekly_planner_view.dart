@@ -100,80 +100,103 @@ class _WeeklyPlannerViewState extends State<WeeklyPlannerView> {
         final today = summary?.todayWeekday ?? DateTime.now().weekday;
         final activeFilterDay = _controller.filterDay.value;
 
-        return Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              // Mon-Sun count cards
-              Row(
-                children: [
-                  for (var d = 1; d <= 7; d++) ...[
-                    Expanded(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: () => _controller.toggleFilterDay(d),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: activeFilterDay == d
-                                ? scheme.primaryContainer
-                                : (d == today
-                                    ? scheme.secondaryContainer.withValues(alpha: 0.45)
-                                    : scheme.surfaceContainerLowest),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: activeFilterDay == d
-                                  ? scheme.primary
-                                  : (d == today ? scheme.secondary : scheme.outlineVariant),
-                              width: activeFilterDay == d ? 1.5 : 1,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                d == today ? '${_dayLabels[d - 1]} · 今' : _dayLabels[d - 1],
-                                style: TextStyle(
-                                  fontWeight: d == today ? FontWeight.w700 : FontWeight.w600,
-                                ),
-                              ),
-                              CircleAvatar(
-                                radius: 12,
-                                backgroundColor: scheme.primary,
-                                foregroundColor: scheme.onPrimary,
-                                child: Text(
-                                  '${summary?.counts[d] ?? 0}',
-                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-                                ),
-                              ),
-                            ],
-                          ),
+        final isCompactWidth = MediaQuery.sizeOf(context).width < 680;
+        final dayCards = <Widget>[
+          for (var d = 1; d <= 7; d++) ...[
+            InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => _controller.toggleFilterDay(d),
+              child: Container(
+                constraints: isCompactWidth
+                    ? const BoxConstraints(minWidth: 92)
+                    : null,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                decoration: BoxDecoration(
+                  color: activeFilterDay == d
+                      ? scheme.primaryContainer
+                      : (d == today
+                          ? scheme.secondaryContainer.withValues(alpha: 0.45)
+                          : scheme.surfaceContainerLowest),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: activeFilterDay == d
+                        ? scheme.primary
+                        : (d == today ? scheme.secondary : scheme.outlineVariant),
+                    width: activeFilterDay == d ? 1.5 : 1,
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisSize:
+                      isCompactWidth ? MainAxisSize.min : MainAxisSize.max,
+                  children: [
+                    Text(
+                      d == today
+                          ? '${_dayLabels[d - 1]} · 今'
+                          : _dayLabels[d - 1],
+                      style: TextStyle(
+                        fontWeight:
+                            d == today ? FontWeight.w700 : FontWeight.w600,
+                      ),
+                    ),
+                    if (isCompactWidth) const SizedBox(width: 8),
+                    CircleAvatar(
+                      radius: 12,
+                      backgroundColor: scheme.primary,
+                      foregroundColor: scheme.onPrimary,
+                      child: Text(
+                        '${summary?.counts[d] ?? 0}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
-                    if (d < 7) const SizedBox(width: 8),
                   ],
-                ],
+                ),
               ),
+            ),
+            if (d < 7) const SizedBox(width: 8),
+          ],
+        ];
+
+        return Padding(
+          padding: EdgeInsets.all(isCompactWidth ? 8 : 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Mon-Sun count cards
+              if (isCompactWidth)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(children: dayCards),
+                )
+              else
+                Row(
+                  children: [
+                    for (final w in dayCards)
+                      w is SizedBox ? w : Expanded(child: w),
+                  ],
+                ),
               const SizedBox(height: 12),
               // Filter toolbar
-              Row(
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   FilterChip(
                     label: const Text('仅看周常 / 已设周几'),
                     selected: _controller.onlyWeekly.value,
                     onSelected: (v) => _controller.onlyWeekly.value = v,
                   ),
-                  const SizedBox(width: 12),
-                  if (activeFilterDay > 0) ...[
+                  if (activeFilterDay > 0)
                     InputChip(
                       label: Text('筛选: ${_dayLabels[activeFilterDay - 1]}'),
                       onDeleted: () => _controller.filterDay.value = 0,
                     ),
-                    const SizedBox(width: 12),
-                  ],
                   SizedBox(
-                    width: 240,
+                    width: isCompactWidth ? double.infinity : 240,
                     child: TextField(
                       controller: _searchController,
                       decoration: InputDecoration(
@@ -225,141 +248,190 @@ class _WeeklyPlannerViewState extends State<WeeklyPlannerView> {
         .whereType<int>()
         .toSet();
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 220,
+    final titleBlock = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Flexible(
+              child: Text(
+                task.displayTitle,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: task.isWeeklyMenu
+                    ? scheme.primaryContainer
+                    : scheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                task.extraLabel.isNotEmpty
+                    ? task.extraLabel
+                    : (task.isWeeklyMenu ? '周常' : task.displayGroup),
+                style: TextStyle(
+                  fontSize: 10,
+                  color: task.isWeeklyMenu
+                      ? scheme.onPrimaryContainer
+                      : scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            Obx(() {
+              final filterDay = _controller.filterDay.value;
+              final targetDay = filterDay > 0
+                  ? filterDay
+                  : (_controller.summary.value?.todayWeekday ??
+                      DateTime.now().weekday);
+              if (!_controller.isTaskCompletedOnWeekday(task, targetDay)) {
+                return const SizedBox.shrink();
+              }
+              final badgeText = filterDay > 0 ? '当天已完成' : '今日已完成';
+              return Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.green.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: Colors.green.withValues(alpha: 0.45),
+                      width: 0.7,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.check_circle_rounded,
+                        size: 11,
+                        color: Colors.green,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        badgeText,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.green,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+          ],
+        ),
+        Text(
+          task.task,
+          style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+        ),
+      ],
+    );
+
+    final dayChips = Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (var d = 1; d <= 7; d++)
+          ChoiceChip(
+            label: Text(_shortLabels[d - 1]),
+            selected: selected.contains(d),
+            visualDensity: VisualDensity.compact,
+            onSelected: (_) => _controller.toggleTaskDay(task, d),
+          ),
+      ],
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 680) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Flexible(
-                      child: Text(
-                        task.displayTitle,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                    Expanded(child: titleBlock),
+                    const SizedBox(width: 8),
+                    Switch(
+                      value: task.enable,
+                      onChanged: (v) => _controller.setTaskEnable(task, v),
                     ),
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: task.isWeeklyMenu
-                            ? scheme.primaryContainer
-                            : scheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        task.extraLabel.isNotEmpty
-                            ? task.extraLabel
-                            : (task.isWeeklyMenu ? '周常' : task.displayGroup),
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: task.isWeeklyMenu
-                              ? scheme.onPrimaryContainer
-                              : scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                    Obx(() {
-                      final filterDay = _controller.filterDay.value;
-                      final targetDay = filterDay > 0
-                          ? filterDay
-                          : (_controller.summary.value?.todayWeekday ??
-                              DateTime.now().weekday);
-                      if (!_controller.isTaskCompletedOnWeekday(
-                        task,
-                        targetDay,
-                      )) {
-                        return const SizedBox.shrink();
-                      }
-                      final badgeText = filterDay > 0 ? '当天已完成' : '今日已完成';
-                      return Padding(
-                        padding: const EdgeInsets.only(left: 6),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.green.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: Colors.green.withValues(alpha: 0.45),
-                              width: 0.7,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.check_circle_rounded,
-                                size: 11,
-                                color: Colors.green,
-                              ),
-                              const SizedBox(width: 3),
-                              Text(
-                                badgeText,
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.green,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }),
                   ],
                 ),
-                Text(
-                  task.task,
-                  style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                const SizedBox(height: 8),
+                dayChips,
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        task.nextRun,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => _controller.setTaskNextRunNow(task),
+                      child: const Text('设为立即'),
+                    ),
+                    TextButton(
+                      onPressed: () => _controller.clearTaskDays(task),
+                      child: const Text('清空周几'),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ),
-          Switch(
-            value: task.enable,
-            onChanged: (v) => _controller.setTaskEnable(task, v),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Wrap(
-              spacing: 6,
-              children: [
-                for (var d = 1; d <= 7; d++)
-                  ChoiceChip(
-                    label: Text(_shortLabels[d - 1]),
-                    selected: selected.contains(d),
-                    visualDensity: VisualDensity.compact,
-                    onSelected: (_) => _controller.toggleTaskDay(task, d),
+          );
+        }
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              SizedBox(width: 220, child: titleBlock),
+              Switch(
+                value: task.enable,
+                onChanged: (v) => _controller.setTaskEnable(task, v),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: dayChips),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 150,
+                child: Text(
+                  task.nextRun,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.onSurfaceVariant,
                   ),
-              ],
-            ),
+                ),
+              ),
+              TextButton(
+                onPressed: () => _controller.setTaskNextRunNow(task),
+                child: const Text('设为立即'),
+              ),
+              TextButton(
+                onPressed: () => _controller.clearTaskDays(task),
+                child: const Text('清空周几'),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 150,
-            child: Text(
-              task.nextRun,
-              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-            ),
-          ),
-          TextButton(
-            onPressed: () => _controller.setTaskNextRunNow(task),
-            child: const Text('设为立即'),
-          ),
-          TextButton(
-            onPressed: () => _controller.clearTaskDays(task),
-            child: const Text('清空周几'),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

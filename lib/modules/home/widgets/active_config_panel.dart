@@ -10,6 +10,7 @@ import 'package:oasx/modules/home/widgets/storage_stats_panel.dart';
 import 'package:oasx/modules/home/widgets/task_catalog_panel.dart';
 import 'package:oasx/modules/home/widgets/task_status_panel.dart';
 import 'package:oasx/modules/home/widgets/workbench_sidebar_panel.dart';
+import 'package:oasx/modules/weekly_planner/widgets/weekly_count_strip.dart';
 import 'package:oasx/translation/i18n_content.dart';
 
 class ActiveConfigPanel extends StatelessWidget {
@@ -113,24 +114,24 @@ class ActiveConfigPanel extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (!isSinglePane) ...[
-                    _BulkQuickScheduleButton(
-                      icon: Icons.flash_on_rounded,
-                      tooltip: I18n.homeQuickRunAll.tr,
-                      loading: bulkMode == HomeBulkQuickScheduleMode.runNow,
-                      onPressed: isBulkIdle && hasBulkTasks
-                          ? onBulkQuickRun
-                          : null,
-                    ),
-                    _BulkQuickScheduleButton(
-                      icon: Icons.schedule_rounded,
-                      tooltip: I18n.homeQuickWaitAll.tr,
-                      loading: bulkMode == HomeBulkQuickScheduleMode.waitNow,
-                      onPressed: isBulkIdle && hasBulkTasks
-                          ? onBulkQuickWait
-                          : null,
-                    ),
-                  ],
+                  _BulkQuickScheduleButton(
+                    icon: Icons.flash_on_rounded,
+                    tooltip: I18n.homeQuickRunAll.tr,
+                    loading: bulkMode == HomeBulkQuickScheduleMode.runNow,
+                    compact: isSinglePane,
+                    onPressed: isBulkIdle && hasBulkTasks
+                        ? onBulkQuickRun
+                        : null,
+                  ),
+                  _BulkQuickScheduleButton(
+                    icon: Icons.schedule_rounded,
+                    tooltip: I18n.homeQuickWaitAll.tr,
+                    loading: bulkMode == HomeBulkQuickScheduleMode.waitNow,
+                    compact: isSinglePane,
+                    onPressed: isBulkIdle && hasBulkTasks
+                        ? onBulkQuickWait
+                        : null,
+                  ),
                   IconButton(
                     tooltip: isRunning ? I18n.stop.tr : I18n.run.tr,
                     onPressed: () => onTogglePower(script.name, !isRunning),
@@ -150,9 +151,8 @@ class ActiveConfigPanel extends StatelessWidget {
                   ),
                   if (isSinglePane)
                     _MobileWorkspaceMoreMenu(
-                      canBulkSchedule: isBulkIdle && hasBulkTasks,
-                      onBulkQuickRun: onBulkQuickRun,
-                      onBulkQuickWait: onBulkQuickWait,
+                      onOpenWeeklyPlanner: () =>
+                          showWeeklyPlannerDialog(context, script.name),
                       onOpenStats: () => _openStatsDialog(context),
                       onOpenClickStats: () =>
                           _openClickStatsDialog(context, script.name),
@@ -328,23 +328,26 @@ class _BulkQuickScheduleButton extends StatelessWidget {
     required this.tooltip,
     required this.loading,
     required this.onPressed,
+    this.compact = false,
   });
 
   final IconData icon;
   final String tooltip;
   final bool loading;
   final VoidCallback? onPressed;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final size = compact ? 34.0 : 40.0;
     return IconButton(
       tooltip: tooltip,
       onPressed: loading ? null : onPressed,
-      iconSize: 24,
+      iconSize: compact ? 20 : 24,
       visualDensity: VisualDensity.compact,
       padding: EdgeInsets.zero,
-      constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+      constraints: BoxConstraints.tightFor(width: size, height: size),
       icon: loading
           ? SizedBox(
               width: 18,
@@ -431,16 +434,12 @@ class _PillTabSwitch<T> extends StatelessWidget {
 
 class _MobileWorkspaceMoreMenu extends StatelessWidget {
   const _MobileWorkspaceMoreMenu({
-    required this.canBulkSchedule,
-    required this.onBulkQuickRun,
-    required this.onBulkQuickWait,
+    required this.onOpenWeeklyPlanner,
     required this.onOpenStats,
     required this.onOpenClickStats,
   });
 
-  final bool canBulkSchedule;
-  final Future<void> Function() onBulkQuickRun;
-  final Future<void> Function() onBulkQuickWait;
+  final VoidCallback onOpenWeeklyPlanner;
   final VoidCallback onOpenStats;
   final VoidCallback onOpenClickStats;
 
@@ -449,14 +448,13 @@ class _MobileWorkspaceMoreMenu extends StatelessWidget {
     return SizedBox.square(
       dimension: 36,
       child: PopupMenuButton<String>(
+        tooltip: '',
         padding: EdgeInsets.zero,
         icon: const Icon(Icons.more_vert_rounded, size: 20),
         onSelected: (value) {
           switch (value) {
-            case 'run_all':
-              onBulkQuickRun();
-            case 'wait_all':
-              onBulkQuickWait();
+            case 'weekly_planner':
+              onOpenWeeklyPlanner();
             case 'stats':
               onOpenStats();
             case 'click_stats':
@@ -464,17 +462,10 @@ class _MobileWorkspaceMoreMenu extends StatelessWidget {
           }
         },
         itemBuilder: (context) => [
-          PopupMenuItem(
-            value: 'run_all',
-            enabled: canBulkSchedule,
-            child: Text(I18n.homeQuickRunAll.tr),
+          const PopupMenuItem(
+            value: 'weekly_planner',
+            child: Text('周常排期'),
           ),
-          PopupMenuItem(
-            value: 'wait_all',
-            enabled: canBulkSchedule,
-            child: Text(I18n.homeQuickWaitAll.tr),
-          ),
-          const PopupMenuDivider(),
           PopupMenuItem(
             value: 'stats',
             child: Text(I18n.homeStatsTab.tr),

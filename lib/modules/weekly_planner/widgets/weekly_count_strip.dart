@@ -148,56 +148,70 @@ class _WeeklyCountStripState extends State<WeeklyCountStrip> {
   }
 
   Future<void> _openWeeklyPlannerDialog(BuildContext context, int initialDay) {
-    _controller.filterDay.value = 0;
-    _controller.searchQuery.value = '';
-    return showDialog<void>(
-      context: context,
-      builder: (dialogContext) => Dialog(
-        insetPadding: const EdgeInsets.all(24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1020, maxHeight: 820),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.calendar_month_rounded,
-                      size: 18,
-                      color: Theme.of(dialogContext).colorScheme.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '周常任务排期 · ${widget.scriptName}',
+    return showWeeklyPlannerDialog(context, widget.scriptName);
+  }
+}
+
+/// Opens the weekly task planner dialog for [scriptName].
+Future<void> showWeeklyPlannerDialog(
+  BuildContext context,
+  String scriptName,
+) {
+  final controller = Get.find<WeeklyPlannerController>();
+  controller.filterDay.value = 0;
+  controller.searchQuery.value = '';
+  unawaited(controller.loadForConfig(scriptName, force: true));
+  final isCompact = MediaQuery.sizeOf(context).width < 680;
+  return showDialog<void>(
+    context: context,
+    builder: (dialogContext) => Dialog(
+      insetPadding: EdgeInsets.all(isCompact ? 12 : 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1020, maxHeight: 820),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.calendar_month_rounded,
+                    size: 18,
+                    color: Theme.of(dialogContext).colorScheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '周常任务排期 · $scriptName',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(dialogContext).textTheme.titleMedium,
                     ),
-                    const Spacer(),
-                    IconButton(
-                      tooltip: '刷新',
-                      onPressed: () => _controller.loadForConfig(
-                        widget.scriptName,
-                        force: true,
-                      ),
-                      icon: const Icon(Icons.refresh_rounded),
+                  ),
+                  IconButton(
+                    tooltip: '刷新',
+                    onPressed: () => controller.loadForConfig(
+                      scriptName,
+                      force: true,
                     ),
-                    IconButton(
-                      onPressed: () => Navigator.of(dialogContext).pop(),
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-                  ],
-                ),
-                const Divider(height: 12),
-                const Expanded(
-                  child: WeeklyPlannerView(embedded: true),
-                ),
-              ],
-            ),
+                    icon: const Icon(Icons.refresh_rounded),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+              const Divider(height: 12),
+              const Expanded(
+                child: WeeklyPlannerView(embedded: true),
+              ),
+            ],
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _DayCountChip extends StatelessWidget {

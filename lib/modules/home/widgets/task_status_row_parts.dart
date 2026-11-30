@@ -223,31 +223,11 @@ class _TaskActionBar extends StatelessWidget {
             onPressed: onQuickRun,
             size: 36,
           ),
-          SizedBox(
-            width: 36,
-            height: 36,
-            child: PopupMenuButton<String>(
-              padding: EdgeInsets.zero,
-              icon: const Icon(Icons.more_vert_rounded, size: 20),
-              onSelected: (value) {
-                if (value == 'wait') {
-                  onQuickWait?.call();
-                } else if (value == 'edit') {
-                  onEditTask?.call();
-                }
-              },
-              itemBuilder: (context) => [
-                if (onQuickWait != null)
-                  PopupMenuItem(
-                    value: 'wait',
-                    child: Text(I18n.homeQuickWait.tr),
-                  ),
-                PopupMenuItem(
-                  value: 'edit',
-                  child: Text(I18n.homeOpenTaskParams.tr),
-                ),
-              ],
-            ),
+          _TaskActionIcon(
+            icon: Icons.schedule_rounded,
+            tooltip: I18n.homeQuickWait.tr,
+            onPressed: onQuickWait,
+            size: 36,
           ),
         ],
       );

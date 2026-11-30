@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:oasx/api/api_client.dart';
@@ -113,13 +114,14 @@ List<HomeWorkbenchTab> resolveHomeWorkbenchSidebarTabs(
   ];
 }
 
-class HomeDashboardController extends GetxController {
+class HomeDashboardController extends GetxController with WidgetsBindingObserver {
   HomeDashboardController({HomeDashboardStorage? storage})
     : _storage = storage ?? GetStorageHomeDashboardStorage();
 
   final HomeDashboardStorage _storage;
   static bool _hasCheckedStartupConnection = false;
   Worker? _workspaceSyncWorker;
+  bool _wentToBackground = false;
   final controlScriptList = <String>[].obs;
   final isBatchSwitching = false.obs;
 
@@ -165,14 +167,35 @@ class HomeDashboardController extends GetxController {
         syncWorkspaceState();
       },
     );
+    if (PlatformUtils.isMobile) {
+      WidgetsBinding.instance.addObserver(this);
+    }
     super.onInit();
   }
 
   @override
   void onClose() {
+    if (PlatformUtils.isMobile) {
+      WidgetsBinding.instance.removeObserver(this);
+    }
     _workspaceSyncWorker?.dispose();
     _workspaceSyncWorker = null;
     super.onClose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!PlatformUtils.isMobile) {
+      return;
+    }
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _wentToBackground = true;
+      return;
+    }
+    if (state == AppLifecycleState.resumed && _wentToBackground) {
+      _wentToBackground = false;
+      unawaited(refreshOnAppResumed());
+    }
   }
 
   void setControlScripts(Iterable<String> scripts) {

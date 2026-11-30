@@ -52,6 +52,27 @@ extension HomeDashboardStartupX on HomeDashboardController {
     }
   }
 
+  /// Reconnects stale sockets and reloads script states when mobile resumes
+  /// from background.
+  Future<void> refreshOnAppResumed() async {
+    if (isStartupChecking.value || isStartupConnectionFailed.value) {
+      return;
+    }
+    if (ApiClient().baseAddress.trim().isEmpty) {
+      return;
+    }
+    try {
+      await _scriptService.wsService.closeAll().timeout(
+        const Duration(seconds: 3),
+      );
+    } catch (_) {}
+    try {
+      await _scriptService.reloadFromServer();
+    } catch (e) {
+      printError(info: 'refreshOnAppResumed failed: $e');
+    }
+  }
+
   void markConnectionFailedFromKillServer() {
     isStartupChecking.value = false;
     isStartupAutoDeploying.value = false;
