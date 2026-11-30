@@ -182,8 +182,28 @@ class WeeklyPlannerController extends GetxController {
     final list = data.tasks
         .where((t) => t.enable && t.assignedDays.contains(day))
         .toList();
-    list.sort((a, b) => a.priority.compareTo(b.priority));
+    list.sort((a, b) {
+      final timeCmp = _nextRunMinutesOfDay(a).compareTo(_nextRunMinutesOfDay(b));
+      if (timeCmp != 0) return timeCmp;
+      return a.priority.compareTo(b.priority);
+    });
     return list;
+  }
+
+  static int _nextRunMinutesOfDay(WeeklyPlannerTask task) {
+    final raw = task.nextRun.trim();
+    if (raw.length >= 16) {
+      final parsed = DateTime.tryParse(raw.replaceFirst(' ', 'T'));
+      if (parsed != null) {
+        return parsed.hour * 60 + parsed.minute;
+      }
+      final hh = int.tryParse(raw.substring(11, 13));
+      final mm = int.tryParse(raw.substring(14, 16));
+      if (hh != null && mm != null) {
+        return hh * 60 + mm;
+      }
+    }
+    return 1 << 20;
   }
 
   void toggleFilterDay(int day) {

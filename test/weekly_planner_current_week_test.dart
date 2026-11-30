@@ -148,4 +148,57 @@ void main() {
       );
     });
   });
+
+  group('WeeklyPlannerController.previewTasksForDay', () {
+    test('sorts enabled tasks for the day by hour and minute', () {
+      final controller = WeeklyPlannerController();
+      controller.summary.value = WeeklyPlannerSummary(
+        scriptName: 'test',
+        todayWeekday: 1,
+        tasks: [
+          WeeklyPlannerTask(
+            task: 'SixRealms',
+            title: '六道之门',
+            group: '每周任务',
+            isWeeklyMenu: true,
+            enable: true,
+            weeklyDays: '1',
+            assignedDays: const [1],
+            nextRun: '2026-11-30 12:00:00',
+            priority: 1,
+          ),
+          WeeklyPlannerTask(
+            task: 'Trifles',
+            title: '每周琐事',
+            group: '每周任务',
+            isWeeklyMenu: true,
+            enable: true,
+            weeklyDays: '1',
+            assignedDays: const [1],
+            nextRun: '2026-11-30 20:00:00',
+            priority: 2,
+          ),
+          WeeklyPlannerTask(
+            task: 'Hyakkiyakou',
+            title: '百鬼棋局',
+            group: '每周任务',
+            isWeeklyMenu: true,
+            enable: true,
+            weeklyDays: '1',
+            assignedDays: const [1],
+            nextRun: '2026-12-01 02:00:00',
+            priority: 9,
+          ),
+        ],
+        counts: const {1: 3},
+        allCounts: const {1: 3},
+      );
+
+      final ordered = controller.previewTasksForDay(1);
+      expect(
+        ordered.map((t) => t.title).toList(),
+        equals(const ['百鬼棋局', '六道之门', '每周琐事']),
+      );
+    });
+  });
 }
