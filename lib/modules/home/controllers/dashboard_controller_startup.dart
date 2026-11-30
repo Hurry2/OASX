@@ -98,7 +98,11 @@ extension HomeDashboardStartupX on HomeDashboardController {
       }
 
       if (showFailureSnack) {
-        Get.snackbar(I18n.loginError.tr, I18n.loginErrorMsg.tr);
+        showAppSnackbar(
+          I18n.loginError.tr,
+          I18n.loginErrorMsg.tr,
+          isError: true,
+        );
       }
       if (!enableAutoDeploy || !Get.isRegistered<SettingsController>()) {
         isStartupConnectionFailed.value = true;

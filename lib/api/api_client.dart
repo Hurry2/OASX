@@ -18,6 +18,7 @@ import 'package:oasx/modules/log/log_browser_models.dart';
 import 'package:oasx/modules/server/models/deploy_webui_config.dart';
 import 'package:oasx/translation/i18n.dart';
 import 'package:oasx/translation/i18n_content.dart';
+import 'package:oasx/utils/app_snackbar.dart';
 import 'package:oasx/api/github_release_model.dart';
 import 'package:oasx/utils/logger.dart';
 

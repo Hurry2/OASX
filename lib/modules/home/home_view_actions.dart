@@ -83,7 +83,11 @@ extension _HomeViewActions on _HomeViewState {
       await controller.retryStartupConnection();
       controller.syncWorkspaceState();
     } catch (_) {
-      Get.snackbar(I18n.loginError.tr, I18n.loginErrorMsg.tr);
+      showAppSnackbar(
+        I18n.loginError.tr,
+        I18n.loginErrorMsg.tr,
+        isError: true,
+      );
     } finally {
       _setRefreshingScripts(false);
     }
