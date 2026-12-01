@@ -232,7 +232,7 @@ class _StorageTrendSelector extends StatelessWidget {
 /// header: the line already carries them (the last point is always labelled),
 /// and with a week/month bucket the delta would not mean "today" anyway. The
 /// exact per-day numbers live in the list view.
-class _StorageTrendCard extends StatelessWidget {
+class _StorageTrendCard extends StatefulWidget {
   const _StorageTrendCard({
     required this.controller,
     required this.resource,
@@ -244,11 +244,58 @@ class _StorageTrendCard extends StatelessWidget {
   final StorageStatsTrendGranularity granularity;
 
   @override
+  State<_StorageTrendCard> createState() => _StorageTrendCardState();
+}
+
+class _StorageTrendCardState extends State<_StorageTrendCard> {
+  int? _hoveredIndex;
+
+  @override
+  void didUpdateWidget(covariant _StorageTrendCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.resource != widget.resource ||
+        oldWidget.granularity != widget.granularity) {
+      _hoveredIndex = null;
+    }
+  }
+
+  int? _findNearestPointIndex(
+    List<StorageStatsTrendPoint> points,
+    double dx,
+    double plotLeft,
+    double plotRight,
+  ) {
+    if (points.isEmpty || plotRight <= plotLeft || dx < plotLeft - 12) {
+      return null;
+    }
+    int? bestIndex;
+    var bestDist = double.infinity;
+    for (var i = 0; i < points.length; i++) {
+      if (points[i].value == null) continue;
+      final x = _StorageTrendPainter.slotXAt(
+        i,
+        points.length,
+        plotLeft,
+        plotRight,
+      );
+      final dist = (dx - x).abs();
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIndex = i;
+      }
+    }
+    return bestIndex;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final style = StorageResourceStyle.resolve(resource, scheme);
-    final points = controller.trendFor(resource, granularity: granularity);
+    final style = StorageResourceStyle.resolve(widget.resource, scheme);
+    final points = widget.controller.trendFor(
+      widget.resource,
+      granularity: widget.granularity,
+    );
     final numbers = <double>[
       for (final point in points)
         if (point.value != null) point.value!,
@@ -256,6 +303,14 @@ class _StorageTrendCard extends StatelessWidget {
 
     final minValue = numbers.isEmpty ? null : numbers.reduce(math.min);
     final maxValue = numbers.isEmpty ? null : numbers.reduce(math.max);
+    final labelStyle =
+        theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant) ??
+        const TextStyle(fontSize: 11);
+    final textDirection = Directionality.of(context);
+    final activeIndex =
+        _hoveredIndex != null && _hoveredIndex! < points.length
+            ? _hoveredIndex
+            : null;
 
     return Card(
       margin: EdgeInsets.zero,
@@ -270,7 +325,7 @@ class _StorageTrendCard extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    resource,
+                    widget.resource,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleSmall,
@@ -297,24 +352,63 @@ class _StorageTrendCard extends StatelessWidget {
                 child: Center(child: Text(I18n.storageStatsEmpty.tr)),
               )
             else ...[
-              SizedBox(
-                width: double.infinity,
-                height: _kTrendChartHeight,
-                child: CustomPaint(
-                  painter: _StorageTrendPainter(
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final width = constraints.maxWidth;
+                  final plotLeft = _StorageTrendPainter.computePlotLeft(
                     points: points,
-                    granularity: granularity,
-                    lineColor: style.tone,
-                    gridColor: scheme.outlineVariant.withValues(alpha: 0.45),
-                    fillColor: style.tone.withValues(alpha: 0.20),
-                    labelTextStyle:
-                        theme.textTheme.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ) ??
-                        const TextStyle(fontSize: 11),
-                    textDirection: Directionality.of(context),
-                  ),
-                ),
+                    labelTextStyle: labelStyle,
+                    textDirection: textDirection,
+                  );
+
+                  void updateHover(Offset localPos) {
+                    final next = _findNearestPointIndex(
+                      points,
+                      localPos.dx,
+                      plotLeft,
+                      width,
+                    );
+                    if (next != _hoveredIndex) {
+                      setState(() => _hoveredIndex = next);
+                    }
+                  }
+
+                  return MouseRegion(
+                    onHover: (event) => updateHover(event.localPosition),
+                    onExit: (_) {
+                      if (_hoveredIndex != null) {
+                        setState(() => _hoveredIndex = null);
+                      }
+                    },
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapDown: (details) => updateHover(details.localPosition),
+                      onPanUpdate: (details) =>
+                          updateHover(details.localPosition),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: _kTrendChartHeight,
+                        child: CustomPaint(
+                          painter: _StorageTrendPainter(
+                            points: points,
+                            granularity: widget.granularity,
+                            lineColor: style.tone,
+                            gridColor: scheme.outlineVariant.withValues(
+                              alpha: 0.45,
+                            ),
+                            fillColor: style.tone.withValues(alpha: 0.20),
+                            cardColor: theme.cardColor,
+                            tooltipBgColor: scheme.inverseSurface,
+                            tooltipTextColor: scheme.onInverseSurface,
+                            labelTextStyle: labelStyle,
+                            textDirection: textDirection,
+                            selectedIndex: activeIndex,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
             ],
           ],
@@ -403,8 +497,12 @@ class _StorageTrendPainter extends CustomPainter {
     required this.lineColor,
     required this.gridColor,
     required this.fillColor,
+    required this.cardColor,
+    required this.tooltipBgColor,
+    required this.tooltipTextColor,
     required this.labelTextStyle,
     required this.textDirection,
+    this.selectedIndex,
   });
 
   /// Points in ascending date order; `null` values become gaps.
@@ -422,20 +520,29 @@ class _StorageTrendPainter extends CustomPainter {
   /// Gradient start colour of the area under the line.
   final Color fillColor;
 
+  /// Background colour of the card, used to ring dots cleanly.
+  final Color cardColor;
+
+  /// Background colour of the hover tooltip pill.
+  final Color tooltipBgColor;
+
+  /// Text colour of the hover tooltip pill.
+  final Color tooltipTextColor;
+
   /// Style (colour included) of the value and date labels.
   final TextStyle labelTextStyle;
 
   /// Resolved text direction; a painter has no `BuildContext` to ask.
   final TextDirection textDirection;
 
+  /// Hovered/selected point index, if any.
+  final int? selectedIndex;
+
   /// Guide lines to aim for. Four is what makes the scale readable.
   static const int _targetGuides = 4;
 
   /// Gap between a value label and the plot area.
   static const double _labelGap = 6;
-
-  /// Above this many points the dots are skipped, or they merge into a blob.
-  static const int _maxDots = 40;
 
   /// Above this many points only the last point is labelled; labelling every
   /// one would overlap them into an unreadable band.
@@ -446,6 +553,52 @@ class _StorageTrendPainter extends CustomPainter {
 
   /// Height of the date strip reserved under the plot.
   static const double _axisHeight = 16;
+
+  static double slotXAt(
+    int index,
+    int totalCount,
+    double plotLeft,
+    double plotRight,
+  ) {
+    if (totalCount <= 1) {
+      return (plotLeft + plotRight) / 2;
+    }
+    return plotLeft + (plotRight - plotLeft) * index / (totalCount - 1);
+  }
+
+  static double computePlotLeft({
+    required List<StorageStatsTrendPoint> points,
+    required TextStyle labelTextStyle,
+    required TextDirection textDirection,
+  }) {
+    final numbers = <double>[
+      for (final point in points)
+        if (point.value != null) point.value!,
+    ];
+    if (numbers.isEmpty) {
+      return 0;
+    }
+    final ticks = _trendAxisTicks(
+      numbers.reduce(math.min),
+      numbers.reduce(math.max),
+      _targetGuides,
+    );
+    var maxWidth = 0.0;
+    for (final tick in ticks) {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: formatStorageStatsValue(tick),
+          style: labelTextStyle,
+        ),
+        textDirection: textDirection,
+        maxLines: 1,
+      )..layout();
+      if (tp.width > maxWidth) {
+        maxWidth = tp.width;
+      }
+    }
+    return maxWidth + _labelGap;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -565,30 +718,33 @@ class _StorageTrendPainter extends CustomPainter {
       canvas.drawPath(line, linePaint);
     }
 
-    // A single point (or an isolated one between gaps) has no segment to draw,
-    // so the dot is what makes it visible.
+    // Draw data dots for every point so each day/bucket is clearly visible.
     final dots = <Offset>[
       for (final offset in plot)
         if (offset != null) offset,
     ];
-    if (dots.length <= _maxDots) {
-      final dotPaint = Paint()..color = lineColor;
-      for (final offset in dots) {
-        canvas.drawCircle(offset, 2.4, dotPaint);
-      }
+    final dotRadius = dots.length > 60 ? 2.0 : 2.6;
+    final dotRingPaint = Paint()..color = cardColor;
+    final dotPaint = Paint()..color = lineColor;
+    for (final offset in dots) {
+      canvas.drawCircle(offset, dotRadius + 1.0, dotRingPaint);
+      canvas.drawCircle(offset, dotRadius, dotPaint);
     }
 
     // Sparse series get a value on every point; a dense one keeps a single label
     // on the last point, since the current value is the number that matters and
     // the card header no longer repeats it.
-    _paintPointValues(
-      canvas,
-      size,
-      plot,
-      plotLeft,
-      all: dots.length <= _maxPointLabels,
-    );
+    if (selectedIndex == null) {
+      _paintPointValues(
+        canvas,
+        size,
+        plot,
+        plotLeft,
+        all: dots.length <= _maxPointLabels,
+      );
+    }
     _paintDateAxis(canvas, size, plot, plotLeft, plotRight, plotBottom);
+    _paintSelectedTooltip(canvas, plot, plotLeft, plotRight, plotTop, plotBottom);
   }
 
   /// Labels the points with their values.
@@ -663,12 +819,77 @@ class _StorageTrendPainter extends CustomPainter {
     }
   }
 
+  /// Paints vertical crosshair, highlighted dot, and floating value tooltip
+  /// when a point is hovered or tapped.
+  void _paintSelectedTooltip(
+    Canvas canvas,
+    List<Offset?> plot,
+    double plotLeft,
+    double plotRight,
+    double plotTop,
+    double plotBottom,
+  ) {
+    final idx = selectedIndex;
+    if (idx == null || idx < 0 || idx >= plot.length) {
+      return;
+    }
+    final anchor = plot[idx];
+    final value = points[idx].value;
+    if (anchor == null || value == null) {
+      return;
+    }
+
+    final guidePaint = Paint()
+      ..color = lineColor.withValues(alpha: 0.45)
+      ..strokeWidth = 1;
+    canvas.drawLine(
+      Offset(anchor.dx, plotTop),
+      Offset(anchor.dx, plotBottom),
+      guidePaint,
+    );
+
+    canvas.drawCircle(
+      anchor,
+      8.0,
+      Paint()..color = lineColor.withValues(alpha: 0.22),
+    );
+    canvas.drawCircle(anchor, 5.2, Paint()..color = cardColor);
+    canvas.drawCircle(anchor, 3.8, Paint()..color = lineColor);
+
+    final text = '${_axisLabel(points[idx].date)} · ${formatStorageStatsValue(value)}';
+    final tp = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: labelTextStyle.copyWith(
+          color: tooltipTextColor,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      textDirection: textDirection,
+      maxLines: 1,
+    )..layout();
+
+    const hPad = 8.0;
+    const vPad = 4.0;
+    final boxW = tp.width + hPad * 2;
+    final boxH = tp.height + vPad * 2;
+    final left = (anchor.dx - boxW / 2)
+        .clamp(plotLeft, math.max(plotLeft, plotRight - boxW))
+        .toDouble();
+    final showAbove = anchor.dy - boxH - 10 >= 0;
+    final top = showAbove ? anchor.dy - boxH - 10 : anchor.dy + 10;
+
+    final rrect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(left, top, boxW, boxH),
+      const Radius.circular(6),
+    );
+    canvas.drawRRect(rrect, Paint()..color = tooltipBgColor);
+    tp.paint(canvas, Offset(left + hPad, top + vPad));
+  }
+
   /// Horizontal centre of slot [index] inside the plot area.
   double _slotX(int index, double plotLeft, double plotRight) {
-    if (points.length <= 1) {
-      return (plotLeft + plotRight) / 2;
-    }
-    return plotLeft + (plotRight - plotLeft) * index / (points.length - 1);
+    return slotXAt(index, points.length, plotLeft, plotRight);
   }
 
   /// Slots that get a date label: all of them while they fit, then first, last
@@ -715,7 +936,11 @@ class _StorageTrendPainter extends CustomPainter {
         oldDelegate.lineColor != lineColor ||
         oldDelegate.gridColor != gridColor ||
         oldDelegate.fillColor != fillColor ||
+        oldDelegate.cardColor != cardColor ||
+        oldDelegate.tooltipBgColor != tooltipBgColor ||
+        oldDelegate.tooltipTextColor != tooltipTextColor ||
         oldDelegate.labelTextStyle != labelTextStyle ||
-        oldDelegate.textDirection != textDirection;
+        oldDelegate.textDirection != textDirection ||
+        oldDelegate.selectedIndex != selectedIndex;
   }
 }
