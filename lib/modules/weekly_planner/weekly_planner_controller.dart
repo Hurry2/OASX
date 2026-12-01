@@ -32,8 +32,10 @@ List<String> filterCurrentWeekDateKeys(
 const List<String> _sixRealmsStatKeys = [
   'moonsea',
   'peacockkingdom',
+  'purebuddha',
   '月之海椒图',
   '孔雀国觉',
+  '净佛刹茨木',
 ];
 
 const Map<String, List<String>> _taskCompletionAliases = {
