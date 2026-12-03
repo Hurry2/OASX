@@ -64,6 +64,9 @@ class HomeStatisticsController extends GetxController {
   /// Script currently bound by the statistics tab.
   String _boundScriptName = '';
 
+  /// Whether a standalone statistics dialog (e.g. on mobile) is currently open.
+  bool _dialogVisible = false;
+
   /// Script currently owned by the live SSE stream.
   String _streamScriptName = '';
 
@@ -135,6 +138,9 @@ class HomeStatisticsController extends GetxController {
       return _taskEntriesCache;
     }
     final entries = currentStatistics.tasks.entries.where((entry) {
+      if (!isStatisticsTaskKey(entry.key)) {
+        return false;
+      }
       if (statisticsMetricUsesBattleFilter(metric)) {
         return entry.value.battleCount > 0;
       }
@@ -189,10 +195,20 @@ class HomeStatisticsController extends GetxController {
     return runs;
   }
 
+  /// Marks whether the standalone statistics dialog is open and syncs binding.
+  void setDialogVisible(bool visible) {
+    if (_dialogVisible == visible) {
+      return;
+    }
+    _dialogVisible = visible;
+    unawaited(syncStatisticsBinding());
+  }
+
   /// Rebinds the statistics transport to the currently visible script context.
   Future<void> syncStatisticsBinding() async {
     final scriptName = dashboardController.activeScriptName.value.trim();
-    if (!dashboardController.isStatsVisibleInCurrentLayout ||
+    if ((!dashboardController.isStatsVisibleInCurrentLayout &&
+            !_dialogVisible) ||
         scriptName.isEmpty) {
       await _resetBindingState(clearSelection: false);
       return;

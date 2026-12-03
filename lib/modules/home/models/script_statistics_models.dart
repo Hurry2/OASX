@@ -4,6 +4,22 @@ import 'dart:isolate';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+const Set<String> _excludedNonTaskStatisticsKeys = {
+  'device',
+  'emulator start',
+  'emulator stop',
+  'emulator_start',
+  'emulator_stop',
+};
+
+/// Returns whether [taskKey] represents a real game task rather than a
+/// device or emulator lifecycle entry.
+bool isStatisticsTaskKey(String taskKey) {
+  final normalized = taskKey.trim().toLowerCase();
+  return normalized.isNotEmpty &&
+      !_excludedNonTaskStatisticsKeys.contains(normalized);
+}
+
 /// Stream connection states used by the statistics panel.
 enum ScriptStatisticsConnectionState {
   idle,
@@ -313,8 +329,11 @@ class ScriptStatisticsDay {
   /// of what the chart bars add up to.
   double get totalTaskDurationSeconds {
     var total = 0.0;
-    for (final task in tasks.values) {
-      total += task.totalDurationSeconds;
+    for (final entry in tasks.entries) {
+      if (!isStatisticsTaskKey(entry.key)) {
+        continue;
+      }
+      total += entry.value.totalDurationSeconds;
     }
     return total;
   }

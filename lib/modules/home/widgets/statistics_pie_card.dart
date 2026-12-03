@@ -78,15 +78,19 @@ class _StatisticsPieCardState extends State<StatisticsPieCard> {
   Widget _buildHeader(BuildContext context, ScriptStatisticsDay? stats) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final totalRuns = stats == null
-        ? 0
-        : stats.tasks.values.fold<int>(0, (sum, task) => sum + task.runCount);
-    final totalBattles = stats == null
-        ? 0
-        : stats.tasks.values.fold<int>(
-            0,
-            (sum, task) => sum + task.battleCount,
-          );
+    final filteredTasks = stats == null
+        ? const <MapEntry<String, ScriptTaskStatistics>>[]
+        : stats.tasks.entries
+            .where((entry) => isStatisticsTaskKey(entry.key))
+            .toList(growable: false);
+    final totalRuns = filteredTasks.fold<int>(
+      0,
+      (sum, entry) => sum + entry.value.runCount,
+    );
+    final totalBattles = filteredTasks.fold<int>(
+      0,
+      (sum, entry) => sum + entry.value.battleCount,
+    );
     final totalText = stats == null
         ? ''
         : switch (_metricMode) {
@@ -264,6 +268,9 @@ class _StatisticsPieCardState extends State<StatisticsPieCard> {
   List<_PieSlice> _buildSlices(ScriptStatisticsDay stats) {
     final items = <_PieSlice>[];
     for (final entry in stats.tasks.entries) {
+      if (!isStatisticsTaskKey(entry.key)) {
+        continue;
+      }
       final value = switch (_metricMode) {
         _PieMetricMode.duration => entry.value.totalDurationSeconds,
         _PieMetricMode.runs => entry.value.runCount.toDouble(),
