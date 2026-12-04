@@ -108,12 +108,9 @@ extension HomeDashboardStartupX on HomeDashboardController {
         logger.i(
           '[startup] scripts loaded in ${scriptsWatch.elapsedMilliseconds}ms',
         );
-        final translationsWatch = Stopwatch()..start();
-        await _refreshTranslationsAfterLogin();
+        unawaited(_refreshTranslationsAfterLogin());
         logger.i(
-          '[startup] translations loaded in '
-          '${translationsWatch.elapsedMilliseconds}ms '
-          '(login total ${startupWatch.elapsedMilliseconds}ms)',
+          '[startup] login total ${startupWatch.elapsedMilliseconds}ms',
         );
         return;
       }
@@ -168,7 +165,7 @@ extension HomeDashboardStartupX on HomeDashboardController {
   }) async {
     isStartupConnectionFailed.value = false;
     startupLoadingMessage.value = I18n.homeLoadingConfigDetail;
-    await _scriptService.reloadFromServer();
+    await _scriptService.reloadFromServer(waitForSockets: false);
 
     if (!triggerAutoRun) {
       return;

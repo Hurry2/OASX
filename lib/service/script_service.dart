@@ -56,7 +56,6 @@ class ScriptService extends GetxService {
   Future<void> onInit() async {
     _loadAutoScriptListFromStorage();
     _loadCustomScriptOrderFromStorage();
-    await reloadFromServer();
     super.onInit();
   }
 
@@ -188,7 +187,7 @@ class ScriptService extends GetxService {
     syncScriptOrder(latest);
   }
 
-  Future<void> reloadFromServer() async {
+  Future<void> reloadFromServer({bool waitForSockets = true}) async {
     if (_shouldSkipBackendReload) {
       await resetDashboardState();
       return;
@@ -198,7 +197,12 @@ class ScriptService extends GetxService {
     if (scriptList.isEmpty) {
       return;
     }
-    await Future.wait(scriptList.map((name) => connectScript(name)));
+    final connects = Future.wait(scriptList.map((name) => connectScript(name)));
+    if (waitForSockets) {
+      await connects;
+    } else {
+      unawaited(connects);
+    }
   }
 
   Future<void> resetDashboardState() async {
