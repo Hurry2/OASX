@@ -305,17 +305,18 @@ class SettingsController extends GetxController {
 
     onLog?.call('旧服务已退出，正在等待远程 OAS 重新上线...');
     await _resetDashboardAfterKillServer();
-    await Future.delayed(const Duration(seconds: 6));
+    await Future.delayed(const Duration(seconds: 2));
 
-    const maxAttempts = 12;
+    const maxAttempts = 14;
     for (var attempt = 1; attempt <= maxAttempts; attempt++) {
       onLog?.call('正在探测远程 OAS 状态 ($attempt/$maxAttempts)...');
       final online = await ApiClient().testAddress();
       if (online) {
-        onLog?.call('远程 OAS 已重新上线，正在同步配置...');
+        onLog?.call('远程 OAS 已重新上线，正在重新连接...');
         if (Get.isRegistered<HomeDashboardController>()) {
-          await Get.find<HomeDashboardController>()
-              .refreshAfterExternalConnected();
+          unawaited(
+            Get.find<HomeDashboardController>().refreshAfterExternalConnected(),
+          );
         }
         showAppSnackbar('OAS 已更新并重启', '已重新连接到最新版本的 OAS 服务');
         return true;
