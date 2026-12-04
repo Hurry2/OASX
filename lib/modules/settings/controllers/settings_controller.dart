@@ -305,10 +305,11 @@ class SettingsController extends GetxController {
 
     onLog?.call('旧服务已退出，正在等待远程 OAS 重新上线...');
     await _resetDashboardAfterKillServer();
-    await Future.delayed(const Duration(seconds: 5));
+    await Future.delayed(const Duration(seconds: 6));
 
-    const maxAttempts = 28;
-    for (var attempt = 0; attempt < maxAttempts; attempt++) {
+    const maxAttempts = 12;
+    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+      onLog?.call('正在探测远程 OAS 状态 ($attempt/$maxAttempts)...');
       final online = await ApiClient().testAddress();
       if (online) {
         onLog?.call('远程 OAS 已重新上线，正在同步配置...');
