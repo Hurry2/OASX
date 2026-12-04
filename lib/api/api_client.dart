@@ -231,6 +231,15 @@ class ApiClient {
     return res.isSuccess && res.data == 'success';
   }
 
+  /// Asks the connected OAS backend to pull the latest code and restart.
+  Future<bool> updateAndRestartServer() async {
+    final res = await request(
+      () => get('/home/update_and_restart'),
+      onError: (msg, code) {},
+    );
+    return res.isSuccess && res.data == 'success';
+  }
+
   Future<bool> notifyTest(String setting, String title, String content) async {
     final res = await request(
       () => post(

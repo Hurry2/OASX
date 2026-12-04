@@ -12,6 +12,7 @@ import 'package:oasx/modules/common/models/storage_key.dart';
 import 'package:oasx/modules/server/models/deploy_webui_config.dart';
 import 'package:oasx/service/script_service.dart';
 import 'package:oasx/translation/i18n_content.dart';
+import 'package:oasx/utils/app_snackbar.dart';
 import 'package:oasx/utils/check_version.dart';
 import 'package:oasx/utils/platform_utils.dart';
 
@@ -259,6 +260,45 @@ class SettingsController extends GetxController {
       Get.snackbar(I18n.killServerFailure.tr, I18n.killServerFailureMsg.tr);
     }
     return success;
+  }
+
+  /// Requests the connected OAS backend to update code and restart, then waits
+  /// for it to come back online and refreshes the dashboard.
+  Future<bool> updateAndRestartServer() async {
+    final accepted = await ApiClient().updateAndRestartServer();
+    if (!accepted) {
+      showAppSnackbar(
+        '更新并重启失败',
+        '请确认当前已连接到支持远程重启的 OAS 服务',
+        isError: true,
+      );
+      return false;
+    }
+
+    await _resetDashboardAfterKillServer();
+    // Wait for the old server to exit and deploy.installer to start.
+    await Future.delayed(const Duration(seconds: 5));
+
+    const maxAttempts = 28;
+    for (var attempt = 0; attempt < maxAttempts; attempt++) {
+      final online = await ApiClient().testAddress();
+      if (online) {
+        if (Get.isRegistered<HomeDashboardController>()) {
+          await Get.find<HomeDashboardController>()
+              .refreshAfterExternalConnected();
+        }
+        showAppSnackbar('OAS 已更新并重启', '已重新连接到最新版本的 OAS 服务');
+        return true;
+      }
+      await Future.delayed(const Duration(seconds: 2));
+    }
+
+    showAppSnackbar(
+      '等待重启超时',
+      '远程 OAS 仍在更新或重启中，请稍后手动重连',
+      isError: true,
+    );
+    return false;
   }
 
   Future<void> _resetDashboardAfterKillServer() async {

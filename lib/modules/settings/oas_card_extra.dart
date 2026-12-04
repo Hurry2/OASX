@@ -45,6 +45,60 @@ void updater() {
   );
 }
 
+void updateAndRestartServer() {
+  final settingsController = Get.find<SettingsController>();
+  final isRestarting = false.obs;
+
+  Get.dialog(
+    Obx(() {
+      final restarting = isRestarting.value;
+      return AlertDialog(
+        title: const Text('更新并重启 OAS'),
+        content: Text(
+          restarting
+              ? '正在让远程 OAS 拉取最新代码并重新部署，请稍候...'
+              : '将通知当前连接的 OAS 拉取最新代码、关闭旧进程并重新启动，确认继续？',
+        ),
+        actions: [
+          TextButton(
+            onPressed: restarting
+                ? null
+                : () {
+                    if (Get.isDialogOpen ?? false) {
+                      Get.back();
+                    }
+                  },
+            child: Text(I18n.cancel.tr),
+          ),
+          FilledButton(
+            onPressed: restarting
+                ? null
+                : () async {
+                    isRestarting.value = true;
+                    final success =
+                        await settingsController.updateAndRestartServer();
+                    if (Get.isDialogOpen ?? false) {
+                      Get.back();
+                    }
+                    if (!success) {
+                      isRestarting.value = false;
+                    }
+                  },
+            child: restarting
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(I18n.confirm.tr),
+          ),
+        ],
+      );
+    }),
+    barrierDismissible: false,
+  );
+}
+
 void killServer() {
   final settingsController = Get.find<SettingsController>();
   final isKilling = false.obs;
