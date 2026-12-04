@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
@@ -238,6 +239,36 @@ class ApiClient {
       onError: (msg, code) {},
     );
     return res.isSuccess && res.data == 'success';
+  }
+
+  /// Streams live update progress lines from the OAS backend before restart.
+  Stream<String> updateAndRestartStream() async* {
+    final streamDio = Dio(
+      BaseOptions(
+        baseUrl: baseAddress,
+        connectTimeout: const Duration(seconds: 5),
+        receiveTimeout: const Duration(minutes: 5),
+      ),
+    );
+    try {
+      final response = await streamDio.get<ResponseBody>(
+        '/home/update_and_restart_stream',
+        options: Options(responseType: ResponseType.stream),
+      );
+      final body = response.data;
+      if (body == null) {
+        return;
+      }
+      final lines = body.stream
+          .cast<List<int>>()
+          .transform(utf8.decoder)
+          .transform(const LineSplitter());
+      await for (final line in lines) {
+        yield line;
+      }
+    } finally {
+      streamDio.close(force: false);
+    }
   }
 
   Future<bool> notifyTest(String setting, String title, String content) async {

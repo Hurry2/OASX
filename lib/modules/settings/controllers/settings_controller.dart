@@ -262,27 +262,56 @@ class SettingsController extends GetxController {
     return success;
   }
 
-  /// Requests the connected OAS backend to update code and restart, then waits
-  /// for it to come back online and refreshes the dashboard.
-  Future<bool> updateAndRestartServer() async {
-    final accepted = await ApiClient().updateAndRestartServer();
-    if (!accepted) {
+  /// Requests the connected OAS backend to update code and restart, streaming
+  /// progress lines to [onLog] and then waiting for it to come back online.
+  Future<bool> updateAndRestartServer({
+    void Function(String line)? onLog,
+  }) async {
+    var restarting = false;
+    String? errorLine;
+    try {
+      await for (final line in ApiClient().updateAndRestartStream()) {
+        if (line == '__OAS_RESTARTING__') {
+          restarting = true;
+          continue;
+        }
+        if (line.startsWith('__OAS_ERROR__')) {
+          errorLine = line.replaceFirst('__OAS_ERROR__', '').trim();
+          onLog?.call(errorLine);
+          continue;
+        }
+        onLog?.call(line);
+      }
+    } catch (e) {
+      if (!restarting) {
+        onLog?.call('连接或更新失败: $e');
+        showAppSnackbar(
+          '更新并重启失败',
+          '请确认当前已连接到最新的 OAS 服务 ($e)',
+          isError: true,
+        );
+        return false;
+      }
+    }
+
+    if (errorLine != null || !restarting) {
       showAppSnackbar(
         '更新并重启失败',
-        '请确认当前已连接到支持远程重启的 OAS 服务',
+        errorLine ?? '远程 OAS 未完成更新，服务未重启',
         isError: true,
       );
       return false;
     }
 
+    onLog?.call('旧服务已退出，正在等待远程 OAS 重新上线...');
     await _resetDashboardAfterKillServer();
-    // Wait for the old server to exit and deploy.installer to start.
     await Future.delayed(const Duration(seconds: 5));
 
     const maxAttempts = 28;
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
       final online = await ApiClient().testAddress();
       if (online) {
+        onLog?.call('远程 OAS 已重新上线，正在同步配置...');
         if (Get.isRegistered<HomeDashboardController>()) {
           await Get.find<HomeDashboardController>()
               .refreshAfterExternalConnected();
@@ -293,9 +322,10 @@ class SettingsController extends GetxController {
       await Future.delayed(const Duration(seconds: 2));
     }
 
+    onLog?.call('等待重启超时，请稍后手动重连');
     showAppSnackbar(
       '等待重启超时',
-      '远程 OAS 仍在更新或重启中，请稍后手动重连',
+      '远程 OAS 仍在启动中，请稍后手动重连',
       isError: true,
     );
     return false;

@@ -48,16 +48,63 @@ void updater() {
 void updateAndRestartServer() {
   final settingsController = Get.find<SettingsController>();
   final isRestarting = false.obs;
+  final hasFinishedWithError = false.obs;
+  final logs = <String>[].obs;
+  final scrollController = ScrollController();
+
+  void appendLog(String line) {
+    logs.add(line);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (scrollController.hasClients) {
+        scrollController.jumpTo(scrollController.position.maxScrollExtent);
+      }
+    });
+  }
 
   Get.dialog(
     Obx(() {
       final restarting = isRestarting.value;
+      final showLogs = logs.isNotEmpty;
       return AlertDialog(
         title: const Text('更新并重启 OAS'),
-        content: Text(
-          restarting
-              ? '正在让远程 OAS 拉取最新代码并重新部署，请稍候...'
-              : '将通知当前连接的 OAS 拉取最新代码、关闭旧进程并重新启动，确认继续？',
+        content: SizedBox(
+          width: min(520.0, Get.width * 0.84),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                restarting
+                    ? '正在让远程 OAS 拉取最新代码并重新部署，请稍候...'
+                    : (hasFinishedWithError.value
+                        ? '更新过程中出现异常，请查看下方日志：'
+                        : '将通知当前连接的 OAS 拉取最新代码、更新依赖并重启服务，确认继续？'),
+              ),
+              if (showLogs) ...[
+                const SizedBox(height: 10),
+                Container(
+                  height: 200,
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Theme.of(Get.context!).colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: ListView.builder(
+                    controller: scrollController,
+                    itemCount: logs.length,
+                    itemBuilder: (_, index) => Text(
+                      logs[index],
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontFamily: 'monospace',
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -75,14 +122,19 @@ void updateAndRestartServer() {
                 ? null
                 : () async {
                     isRestarting.value = true;
-                    final success =
-                        await settingsController.updateAndRestartServer();
-                    if (Get.isDialogOpen ?? false) {
-                      Get.back();
+                    hasFinishedWithError.value = false;
+                    logs.clear();
+                    final success = await settingsController.updateAndRestartServer(
+                      onLog: appendLog,
+                    );
+                    if (success) {
+                      if (Get.isDialogOpen ?? false) {
+                        Get.back();
+                      }
+                      return;
                     }
-                    if (!success) {
-                      isRestarting.value = false;
-                    }
+                    isRestarting.value = false;
+                    hasFinishedWithError.value = true;
                   },
             child: restarting
                 ? const SizedBox(
@@ -90,13 +142,13 @@ void updateAndRestartServer() {
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : Text(I18n.confirm.tr),
+                : Text(hasFinishedWithError.value ? '重试' : I18n.confirm.tr),
           ),
         ],
       );
     }),
     barrierDismissible: false,
-  );
+  ).whenComplete(scrollController.dispose);
 }
 
 void killServer() {
