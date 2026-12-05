@@ -9,23 +9,66 @@ part 'websocket_client.dart';
 
 class WebSocketService extends GetxService {
   final Map<String, WebSocketClient> _clients = {};
+  final Map<String, Future<WebSocketClient>> _connectingClients = {};
 
   Future<WebSocketClient> connect({
     required String name,
     String? url,
     MessageListener? listener,
     bool force = false,
+    bool replaceListeners = false,
   }) async {
-    if (_clients.containsKey(name) &&
-        _clients[name]!.status.value == WsStatus.connected) {
-      return _clients[name]!._addListener(listener);
+    final existing = _clients[name];
+    if (!force &&
+        existing != null &&
+        existing.status.value == WsStatus.connected) {
+      if (replaceListeners) {
+        existing._listeners.clear();
+      }
+      return existing._addListener(listener);
+    }
+
+    final inFlight = !force ? _connectingClients[name] : null;
+    if (inFlight != null) {
+      final client = await inFlight;
+      if (replaceListeners) {
+        client._listeners.clear();
+      }
+      return client._addListener(listener);
+    }
+
+    if (existing != null) {
+      _clients.remove(name);
+      await existing._close(
+        WebSocketStatus.normalClosure,
+        'replaced by new connection',
+      );
     }
 
     url ??= _webSocketUrl(name);
     final client = WebSocketClient(name: name, url: url)._addListener(listener);
     _clients[name] = client;
-    await client._connect();
-    return client;
+    late final Future<WebSocketClient> connectFuture;
+    connectFuture = () async {
+      try {
+        await client._connect();
+        if (_clients[name] != client) {
+          unawaited(
+            client._close(
+              WebSocketStatus.normalClosure,
+              'closed during connect',
+            ),
+          );
+        }
+        return client;
+      } finally {
+        if (identical(_connectingClients[name], connectFuture)) {
+          _connectingClients.remove(name);
+        }
+      }
+    }();
+    _connectingClients[name] = connectFuture;
+    return connectFuture;
   }
 
   /// Builds the WebSocket endpoint for [name] from the configured backend base.
@@ -57,10 +100,10 @@ class WebSocketService extends GetxService {
     String reason = 'normal close',
     bool reconnect = false,
   }) async {
-    final client = _clients[name];
+    _connectingClients.remove(name);
+    final client = _clients.remove(name);
     if (client != null) {
       await client._close(code, reason, reconnect: reconnect);
-      _clients.remove(name);
     }
     printInfo(info: 'ws[$name] closed');
   }
@@ -71,6 +114,7 @@ class WebSocketService extends GetxService {
     // 会抛 ConcurrentModificationError 把调用方（切换后端地址前的状态重置）
     // 整条流程带断；而末尾再 clear 又会把那些新建的连接一起抹掉，连接还开着
     // 却再也关不掉。
+    _connectingClients.clear();
     final clients = _clients.values.toList();
     _clients.clear();
     for (final client in clients) {

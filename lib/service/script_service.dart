@@ -29,6 +29,7 @@ class ScriptService extends GetxService {
   final scriptModelMap = <String, ScriptModel>{}.obs;
   final scriptOrderList = <String>[].obs;
   final autoScriptList = <String>[].obs;
+  final _statusSubscriptions = <String, StreamSubscription<WsStatus>>{};
 
   /// 用户拖动排序后的配置顺序，持久化在本地 —— **按后端地址分别保存**。
   ///
@@ -61,6 +62,10 @@ class ScriptService extends GetxService {
 
   @override
   Future<void> onClose() async {
+    for (final sub in _statusSubscriptions.values) {
+      await sub.cancel();
+    }
+    _statusSubscriptions.clear();
     await Future.wait([
       ...scriptModelMap.keys.map(
         (e) => Future.wait([
@@ -101,6 +106,7 @@ class ScriptService extends GetxService {
 
   void deleteScriptModel(String name) {
     if (!scriptModelMap.containsKey(name)) return;
+    unawaited(_statusSubscriptions.remove(name)?.cancel());
     scriptModelMap.remove(name);
     wsService.close(name);
     autoScriptList.removeWhere((e) => e == name);
@@ -206,6 +212,10 @@ class ScriptService extends GetxService {
   }
 
   Future<void> resetDashboardState() async {
+    for (final sub in _statusSubscriptions.values) {
+      await sub.cancel();
+    }
+    _statusSubscriptions.clear();
     await wsService.closeAll();
     final names = scriptModelMap.keys.toList();
     for (final name in names) {

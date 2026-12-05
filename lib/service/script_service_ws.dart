@@ -5,12 +5,13 @@ extension ScriptServiceWsX on ScriptService {
     if (!scriptModelMap.containsKey(name)) {
       addScriptModel(name);
     }
-    wsService.removeAllListeners(name);
     final client = await wsService.connect(
       name: name,
       listener: (mg) => wsListener(mg, name),
+      replaceListeners: true,
     );
-    client.status.listen(
+    await _statusSubscriptions[name]?.cancel();
+    _statusSubscriptions[name] = client.status.listen(
       (wsStatus) => scriptModelMap[name]?.update(state: wsStatus.scriptState),
     );
   }
