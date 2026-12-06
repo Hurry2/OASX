@@ -160,6 +160,12 @@ class LogCenterInfoView extends StatelessWidget {
 
   Widget _buildVerticalList(BuildContext context, {required bool wrapLines}) {
     final rows = controller.logRows;
+    final showLoadOlderButton = !controller.isLogTaskOpened &&
+        !controller.reachedStart &&
+        !controller.logWindowCoversRetention &&
+        !controller.olderLoading.value &&
+        (controller.olderCursor?.isNotEmpty ?? false);
+    final totalCount = rows.length + (showLoadOlderButton ? 1 : 0);
     // 不换行时每行必然是同一高度 → 给 itemExtent, 滚动位置计算变成纯算术, 明显更跟手。
     // 换行模式行高不定, 不能固定（否则折行的行会被裁掉）。
     final rowExtent = wrapLines ? null : _singleLineRowExtent(context);
@@ -173,9 +179,21 @@ class LogCenterInfoView extends StatelessWidget {
           controller: scrollController,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           itemExtent: rowExtent,
-          itemCount: rows.length,
+          itemCount: totalCount,
           itemBuilder: (context, index) {
-            final row = rows[index];
+            if (showLoadOlderButton && index == 0) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Center(
+                  child: TextButton.icon(
+                    onPressed: controller.prefetchOlder,
+                    icon: const Icon(Icons.history_rounded, size: 16),
+                    label: const Text('加载更早日志'),
+                  ),
+                ),
+              );
+            }
+            final row = rows[showLoadOlderButton ? index - 1 : index];
             final section = row.section;
             if (section != null) {
               return _buildTaskCard(context, section);

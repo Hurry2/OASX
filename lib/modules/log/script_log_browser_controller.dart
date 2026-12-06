@@ -27,14 +27,17 @@ part 'script_log_browser_state.dart';
 part 'script_log_browser_stream.dart';
 part 'script_log_browser_window.dart';
 
-/// Lines requested for one info-log window load.
-///
-/// 用户要求"行数也不限制": 直接取服务端允许的上限（MAX_LIMIT_LINES = 10000），
-/// 能带多少带多少；窗口规模靠"只保留最近两天"来限制，而不是靠行数。
-const int kLogWindowLoadLines = 10000;
+/// Lines requested for initial info-log window load (covers the latest task).
+const int kLogWindowLoadLines = 1000;
 
-/// Bytes requested for one info-log window load.
-const int kLogWindowLoadBytes = 4194304;
+/// Bytes requested for initial info-log window load (512 KB).
+const int kLogWindowLoadBytes = 512 * 1024;
+
+/// Lines requested when user scrolls or clicks to load older logs.
+const int kLogOlderWindowLoadLines = 4000;
+
+/// Bytes requested when loading older logs (1 MB).
+const int kLogOlderWindowLoadBytes = 1024 * 1024;
 
 /// 窗口保留的最新日志天数（用户要求保留两天）。
 const int kLogRetainedDays = 2;

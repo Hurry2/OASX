@@ -68,8 +68,8 @@ extension ScriptLogBrowserInfoX on ScriptLogBrowserController {
       final window = await ApiClient().getScriptLogWindow(
         scriptName,
         cursor: cursor,
-        limitLines: kLogWindowLoadLines,
-        limitBytes: kLogWindowLoadBytes,
+        limitLines: kLogOlderWindowLoadLines,
+        limitBytes: kLogOlderWindowLoadBytes,
       );
       if (isOlderLoadActive(requestId)) {
         prependOlderWindow(window);

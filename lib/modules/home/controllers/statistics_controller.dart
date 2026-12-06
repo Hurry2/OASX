@@ -91,6 +91,11 @@ class HomeStatisticsController extends GetxController {
   /// Sequential queue that preserves SSE event ordering during async parsing.
   Future<void> _streamEventQueue = Future<void>.value();
 
+  /// Cached statistics snapshots keyed by backend + script name.
+  final Map<String, _StatisticsBinding> _bindings = {};
+
+  static const Duration _cacheTtl = Duration(minutes: 1);
+
   @override
   void onInit() {
     _dashboardWorker = everAll([
@@ -275,6 +280,31 @@ class HomeStatisticsController extends GetxController {
     final bindingRevision = ++_bindingRevision;
     _boundScriptName = scriptName;
     await _stopStream();
+    final cacheKey = _cacheKeyFor(scriptName);
+    final cached = _bindings[cacheKey];
+    if (cached != null) {
+      _clearDerivedCaches();
+      availableDateKeys.assignAll(cached.dateKeys);
+      selectedDateKey.value = cached.selectedDateKey;
+      statistics.value = cached.statistics;
+      datesLoading.value = false;
+      statisticsLoading.value = false;
+      lastErrorMessage.value = '';
+      _syncSelections();
+      final isFresh = DateTime.now().difference(cached.fetchedAt) < _cacheTtl;
+      final isToday = isStatisticsDateToday(cached.selectedDateKey);
+      if (isToday && !PlatformUtils.isWeb) {
+        final statsRevision = ++_statsRevision;
+        await _startTodayStream(scriptName, cached.selectedDateKey, statsRevision);
+        return;
+      }
+      if (isFresh) {
+        connectionState.value = ScriptStatisticsConnectionState.idle;
+        return;
+      }
+      unawaited(_silentRefreshDates(bindingRevision, scriptName));
+      return;
+    }
     _resetDerivedState();
     datesLoading.value = true;
     statisticsLoading.value = false;
@@ -290,6 +320,7 @@ class HomeStatisticsController extends GetxController {
       if (availableDateKeys.isEmpty) {
         selectedDateKey.value = '';
         statistics.value = null;
+        _saveCurrentBinding(scriptName);
         return;
       }
       selectedDateKey.value = availableDateKeys.first;
@@ -306,8 +337,57 @@ class HomeStatisticsController extends GetxController {
     }
   }
 
+  String _cacheKeyFor(String scriptName) {
+    return '${ApiClient().baseAddress.trim()}|$scriptName';
+  }
+
+  void _saveCurrentBinding(String scriptName) {
+    if (scriptName.isEmpty) {
+      return;
+    }
+    _bindings[_cacheKeyFor(scriptName)] = _StatisticsBinding(
+      dateKeys: availableDateKeys.toList(),
+      selectedDateKey: selectedDateKey.value,
+      statistics: statistics.value,
+      fetchedAt: DateTime.now(),
+    );
+  }
+
+  Future<void> _silentRefreshDates(
+    int bindingRevision,
+    String scriptName,
+  ) async {
+    try {
+      final dateList = await ApiClient().getScriptStatisticsDates(scriptName);
+      if (!_isBindingActive(bindingRevision, scriptName)) {
+        return;
+      }
+      availableDateKeys.assignAll(dateList.dates);
+      if (availableDateKeys.isEmpty) {
+        selectedDateKey.value = '';
+        statistics.value = null;
+        _saveCurrentBinding(scriptName);
+        return;
+      }
+      if (!availableDateKeys.contains(selectedDateKey.value)) {
+        selectedDateKey.value = availableDateKeys.first;
+      }
+      await _loadSelectedDate(
+        scriptName,
+        selectedDateKey.value,
+        silent: true,
+      );
+    } catch (_) {
+      // Keep cached statistics visible when background refresh fails.
+    }
+  }
+
   /// Loads the currently selected date using either SSE or one-shot HTTP.
-  Future<void> _loadSelectedDate(String scriptName, String dateKey) async {
+  Future<void> _loadSelectedDate(
+    String scriptName,
+    String dateKey, {
+    bool silent = false,
+  }) async {
     if (_boundScriptName != scriptName ||
         !availableDateKeys.contains(dateKey)) {
       return;
@@ -316,15 +396,19 @@ class HomeStatisticsController extends GetxController {
         isStatisticsDateToday(dateKey) && !PlatformUtils.isWeb;
     final statsRevision = ++_statsRevision;
     await _stopStream();
-    _resetSelectedDateState();
+    if (!silent) {
+      _resetSelectedDateState();
+    }
     lastErrorMessage.value = '';
     if (shouldUseLiveStream) {
       statisticsLoading.value = false;
       await _startTodayStream(scriptName, dateKey, statsRevision);
       return;
     }
-    connectionState.value = ScriptStatisticsConnectionState.idle;
-    statisticsLoading.value = true;
+    if (!silent) {
+      connectionState.value = ScriptStatisticsConnectionState.idle;
+      statisticsLoading.value = true;
+    }
     try {
       final day = await ApiClient().getScriptStatisticsDay(scriptName, dateKey);
       if (!_isStatsRequestActive(statsRevision, scriptName, dateKey)) {
@@ -337,17 +421,20 @@ class HomeStatisticsController extends GetxController {
               ? ScriptStatisticsConnectionState.connected
               : ScriptStatisticsConnectionState.idle;
       _syncSelections();
+      _saveCurrentBinding(scriptName);
     } catch (error) {
       if (!_isStatsRequestActive(statsRevision, scriptName, dateKey)) {
         return;
       }
       statisticsLoading.value = false;
-      statistics.value = null;
-      connectionState.value =
-          isStatisticsDateToday(dateKey) && PlatformUtils.isWeb
-              ? ScriptStatisticsConnectionState.error
-              : ScriptStatisticsConnectionState.idle;
-      lastErrorMessage.value = error.toString();
+      if (!silent) {
+        statistics.value = null;
+        connectionState.value =
+            isStatisticsDateToday(dateKey) && PlatformUtils.isWeb
+                ? ScriptStatisticsConnectionState.error
+                : ScriptStatisticsConnectionState.idle;
+        lastErrorMessage.value = error.toString();
+      }
     }
   }
 
@@ -483,6 +570,7 @@ class HomeStatisticsController extends GetxController {
           latestUpdatedTaskName.value = '';
           _clearDerivedCaches();
           _syncSelections();
+          _saveCurrentBinding(_streamScriptName);
           break;
         case 'update':
           final update = await parseScriptStatisticsUpdatePayloadAsync(
@@ -598,4 +686,18 @@ class HomeStatisticsController extends GetxController {
     }
     return leftTime.compareTo(rightTime);
   }
+}
+
+class _StatisticsBinding {
+  const _StatisticsBinding({
+    required this.dateKeys,
+    required this.selectedDateKey,
+    required this.statistics,
+    required this.fetchedAt,
+  });
+
+  final List<String> dateKeys;
+  final String selectedDateKey;
+  final ScriptStatisticsDay? statistics;
+  final DateTime fetchedAt;
 }

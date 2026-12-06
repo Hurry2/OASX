@@ -16,16 +16,7 @@ extension ScriptLogBrowserActionsX on ScriptLogBrowserController {
       return;
     }
     if (_shouldRefreshLatestOnInfoResume) {
-      if (isLogTaskOpened) {
-        // 打开着某个任务时同样不能重载窗口, 否则会把它顶掉。
-        _shouldRefreshLatestOnInfoResume = false;
-      } else {
-        // 重载会把窗口换成最新的一份。先把上一轮残留清掉, 否则会先用旧窗口渲染一屏
-        // (上次浏览滑到很旧的位置时里面有十几个任务边界 → 看起来"先加载满、再变回两个")。
-        clearInfoLogs();
-        unawaited(refreshLatest());
-        return;
-      }
+      _shouldRefreshLatestOnInfoResume = false;
     }
     if (autoScroll.value) {
       trimToLiveWindow();

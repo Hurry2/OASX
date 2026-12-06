@@ -22,8 +22,8 @@ final Map<String, LastScreenshotMeta> _lastMetaByChannel =
     <String, LastScreenshotMeta>{};
 final Map<String, double> _lastAspectByChannel = <String, double>{};
 
-/// 频道缓存上限：每个配置一帧（1280×720 的图约几百 KB），只留最近用过的几个。
-const int _frameCacheLimit = 4;
+/// 频道缓存上限：每个配置一帧（1280×720 的图约几百 KB），覆盖常见多开数量。
+const int _frameCacheLimit = 16;
 
 /// 正在关闭中的频道 → 关闭 Future。
 ///
@@ -160,6 +160,8 @@ class _LastScreenshotPanelState extends State<LastScreenshotPanel> {
     _liveFrame = _lastFrameByChannel[channel];
     _meta = _lastMetaByChannel[channel];
     _aspectRatio = _lastAspectByChannel[channel];
+    _pendingLiveMeta = null;
+    _resolvedFrame = null;
   }
 
   @override
@@ -177,7 +179,7 @@ class _LastScreenshotPanelState extends State<LastScreenshotPanel> {
     // itself is re-pointed by [_ensureLiveChannel] on the next build, which also
     // catches a changed backend address.
     if (oldWidget.scriptName != widget.scriptName) {
-      _clearFrame();
+      _restoreCachedFrame();
     }
   }
 
@@ -213,7 +215,7 @@ class _LastScreenshotPanelState extends State<LastScreenshotPanel> {
       if (!mounted || _isCollapsed || _liveChannel == expected) {
         return;
       }
-      setState(_clearFrame);
+      setState(_restoreCachedFrame);
       await _disconnectLive();
       if (!mounted || _isCollapsed) {
         return;
