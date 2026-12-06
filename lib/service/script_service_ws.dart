@@ -11,9 +11,18 @@ extension ScriptServiceWsX on ScriptService {
       replaceListeners: true,
     );
     await _statusSubscriptions[name]?.cancel();
-    _statusSubscriptions[name] = client.status.listen(
-      (wsStatus) => scriptModelMap[name]?.update(state: wsStatus.scriptState),
-    );
+    _statusSubscriptions[name] = client.status.listen((wsStatus) {
+      final model = scriptModelMap[name];
+      if (model == null) return;
+      model.update(state: wsStatus.scriptState);
+      if (wsStatus == WsStatus.connected &&
+          model.runningTask.value.taskName.value.trim().isEmpty &&
+          model.pendingTaskList.isEmpty &&
+          model.waitingTaskList.isEmpty) {
+        unawaited(wsService.send(name, 'get_state'));
+        unawaited(wsService.send(name, 'get_schedule'));
+      }
+    });
   }
 
   Future<void> startScript(String name) async {

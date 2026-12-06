@@ -109,7 +109,12 @@ class WebSocketClient {
             listener(msg);
           }
         },
-        onDone: _reconnect,
+        onDone: () async {
+          if (status.value != WsStatus.closed) {
+            status.value = WsStatus.closed;
+            await _reconnect();
+          }
+        },
         onError: (e) async {
           printError(info: "ws[$name] error: $e");
           status.value = WsStatus.error;
