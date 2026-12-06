@@ -20,6 +20,10 @@ extension ScriptLogBrowserActionsX on ScriptLogBrowserController {
     }
     if (autoScroll.value) {
       trimToLiveWindow();
+      if (!isLogTaskOpened && visibleLogSections.isNotEmpty) {
+        _hasAutoOpenedLatestTask = true;
+        openLogTask(visibleLogSections.last.key);
+      }
       syncBottomAfterFrame();
     } else {
       restoreManualPosition();
