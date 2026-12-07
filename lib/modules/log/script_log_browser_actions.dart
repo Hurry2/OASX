@@ -144,7 +144,10 @@ extension ScriptLogBrowserActionsX on ScriptLogBrowserController {
   }
 
   /// Returns the current info-log payload with preserved line breaks.
-  String get infoLogText => lines.map((line) => line.text).join('\n');
+  String get infoLogText {
+    final targetLines = isLogTaskOpened ? openedLogTaskLines : lines;
+    return targetLines.map((line) => line.text).join('\n');
+  }
 
   /// Returns the current error-detail log payload with preserved line breaks.
   String get selectedErrorLogText => selectedErrorLogLines.join('\n');
