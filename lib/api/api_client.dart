@@ -129,6 +129,7 @@ class ApiClient {
         .addInterceptor(DioCacheInterceptor(options: _cacheOptions))
         .addInterceptor(ApiInterceptor())
         .create();
+    NetOptions.instance.dio.transformer = SyncTransformer();
     resetAddress();
   }
 
