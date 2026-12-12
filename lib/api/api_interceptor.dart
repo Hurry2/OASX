@@ -1,3 +1,4 @@
+import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
 import 'package:flutter_nb_net/flutter_net.dart';
 import 'package:get/get.dart' hide Response;
 import 'package:oasx/translation/i18n_content.dart';
@@ -43,6 +44,7 @@ class ApiInterceptor extends Interceptor {
       info:
           '[$status]$uri | ${duration ?? '-'} ms | data=${_short(response.data)}',
     );
+    response.requestOptions.extra.removeWhere((_, value) => value is CacheOptions);
     response.data = {'code': status, 'error': '', 'data': response.data};
     handler.resolve(response);
   }
@@ -80,6 +82,9 @@ class ApiInterceptor extends Interceptor {
         showNetErrCodeSnackBar(msg, code);
         break;
     }
+    err.requestOptions.extra.removeWhere((_, value) => value is CacheOptions);
+    err.response?.requestOptions.extra
+        .removeWhere((_, value) => value is CacheOptions);
     err.response?.data = {'code': code, 'error': msg, 'data': ''};
     handler.resolve(err.response!);
   }

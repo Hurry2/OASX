@@ -2,15 +2,11 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
-import 'package:dio_cache_interceptor_file_store/dio_cache_interceptor_file_store.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_nb_net/flutter_net.dart';
 import 'package:get/get.dart' hide FormData, MultipartFile;
-import 'package:get_storage/get_storage.dart';
 import 'package:oasx/api/api_interceptor.dart';
 import 'package:oasx/api/config_transfer_models.dart';
 import 'package:oasx/config/constants.dart';
-import 'package:oasx/modules/common/models/storage_key.dart';
 import 'package:oasx/modules/home/models/script_statistics_models.dart';
 import 'package:oasx/modules/home/models/storage_stats_models.dart';
 import 'package:oasx/modules/click_statistics/models/click_statistics_models.dart';
@@ -108,11 +104,7 @@ class ApiClient {
 
   /// 真正的客户端初始化（缓存存储、拦截器、基址）。
   void _configure() {
-    final temporaryDirectory =
-        GetStorage().read(StorageKey.temporaryDirectory.name) ?? '';
-    final cacheStore = kIsWeb
-        ? MemCacheStore()
-        : FileCacheStore(temporaryDirectory);
+    final cacheStore = MemCacheStore();
     _cacheOptions = CacheOptions(
       store: cacheStore,
       policy: CachePolicy.request,
