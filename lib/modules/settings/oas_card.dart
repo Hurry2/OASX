@@ -49,7 +49,7 @@ class OasSettingsCard extends StatelessWidget {
         ),
         const SettingItem(
           left: Text('更新并重启 OAS'),
-          right: Icon(Icons.system_update_alt_rounded),
+          right: Icon(Icons.input_rounded),
           onTap: updateAndRestartServer,
         ),
         SettingItem(
