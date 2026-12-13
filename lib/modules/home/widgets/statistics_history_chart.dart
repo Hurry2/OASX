@@ -268,7 +268,7 @@ class _HistoryBarRow extends StatelessWidget {
         SizedBox(
           width: _kHistoryTaskLabelWidth,
           child: Text(
-            entry.key.tr,
+            localizeStatisticsTaskName(entry.key),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(

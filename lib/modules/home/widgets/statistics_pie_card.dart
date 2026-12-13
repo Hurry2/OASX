@@ -83,6 +83,10 @@ class _StatisticsPieCardState extends State<StatisticsPieCard> {
         : stats.tasks.entries
             .where((entry) => isStatisticsTaskKey(entry.key))
             .toList(growable: false);
+    final totalTaskDurationSeconds = filteredTasks.fold<double>(
+      0,
+      (sum, entry) => sum + entry.value.totalDurationSeconds,
+    );
     final totalRuns = filteredTasks.fold<int>(
       0,
       (sum, entry) => sum + entry.value.runCount,
@@ -95,7 +99,7 @@ class _StatisticsPieCardState extends State<StatisticsPieCard> {
         ? ''
         : switch (_metricMode) {
             _PieMetricMode.duration => formatStatisticsDuration(
-              stats.totalRuntimeSeconds,
+              totalTaskDurationSeconds,
             ),
             _PieMetricMode.runs => '$totalRuns 次',
             _PieMetricMode.battles => '$totalBattles 场',
@@ -286,7 +290,7 @@ class _StatisticsPieCardState extends State<StatisticsPieCard> {
       };
       items.add(
         _PieSlice(
-          label: entry.key.tr,
+          label: localizeStatisticsTaskName(entry.key),
           value: value,
           formattedValue: formattedValue,
           color: _palette.first,

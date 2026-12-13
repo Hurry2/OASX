@@ -30,7 +30,7 @@ class ScriptStatisticsDetailSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '${I18n.homeStatsRunDetails.tr}: ${taskName.tr}',
+          '${I18n.homeStatsRunDetails.tr}: ${localizeStatisticsTaskName(taskName)}',
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 10),

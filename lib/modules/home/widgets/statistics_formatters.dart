@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:oasx/modules/home/models/script_statistics_models.dart';
 
@@ -95,4 +97,56 @@ String formatStatisticsTimeRange(DateTime? start, DateTime? end) {
 /// Formats a selected run range using clock-only labels.
 String formatStatisticsClockTimeRange(DateTime? start, DateTime? end) {
   return '${formatStatisticsClockTimePrecise(start)} -> ${formatStatisticsClockTimePrecise(end)}';
+}
+
+final Map<String, String> _statisticsTaskLabelCache = <String, String>{};
+
+/// Looks [taskName] up in one translation [table], ignoring case; returns `''`
+/// when missing.
+String localizeStatisticsTaskNameFrom(
+  String taskName,
+  Map<String, String> table,
+) {
+  final trimmed = taskName.trim();
+  if (trimmed.isEmpty) {
+    return '';
+  }
+  final direct = table[trimmed];
+  if (direct != null) {
+    return direct;
+  }
+  final wanted = trimmed.toLowerCase();
+  for (final entry in table.entries) {
+    if (entry.key.toLowerCase() == wanted) {
+      return entry.value;
+    }
+  }
+  return '';
+}
+
+/// Localizes a statistics task key, falling back to case-insensitive lookup
+/// for uppercase keys emitted on midnight-split / cross-day records.
+String localizeStatisticsTaskName(String taskName) {
+  final trimmed = taskName.trim();
+  if (trimmed.isEmpty) {
+    return '';
+  }
+  final direct = trimmed.tr;
+  if (direct != trimmed) {
+    return direct;
+  }
+  final locale = Get.locale ?? Get.fallbackLocale ?? const Locale('zh', 'CN');
+  final cacheKey = '${locale.toString()}|${trimmed.toLowerCase()}';
+  final cached = _statisticsTaskLabelCache[cacheKey];
+  if (cached != null) {
+    return cached;
+  }
+  final table =
+      Get.translations[locale.toString()] ??
+      Get.translations['zh_CN'] ??
+      const <String, String>{};
+  final translated = localizeStatisticsTaskNameFrom(trimmed, table);
+  final resolved = translated.isEmpty ? trimmed : translated;
+  _statisticsTaskLabelCache[cacheKey] = resolved;
+  return resolved;
 }
