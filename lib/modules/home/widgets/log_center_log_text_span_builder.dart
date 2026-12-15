@@ -69,12 +69,121 @@ class _LogTextSpanBuilder {
         style: baseStyle.copyWith(color: Colors.cyan),
       );
     }
+    final ocrSpan = _matchOcrResult(value, index);
+    if (ocrSpan != null) {
+      return ocrSpan;
+    }
+    final battleCountSpan = _matchBattleCount(value, index);
+    if (battleCountSpan != null) {
+      return battleCountSpan;
+    }
     for (final token in _tokens) {
       if (_matchesToken(value, index, token.text)) {
         return TextSpan(text: token.text, style: token.style(baseStyle));
       }
     }
     return null;
+  }
+
+  /// Highlights the `[...]` payload in `[OCR_TAG 0.123s] [...]` log lines.
+  TextSpan? _matchOcrResult(String value, int index) {
+    if (value.codeUnitAt(index) != 91 /* '[' */) {
+      if (value.startsWith('No text detected in ROI', index)) {
+        return TextSpan(
+          text: 'No text detected in ROI',
+          style: _styleError(baseStyle),
+        );
+      }
+      return null;
+    }
+    if (!_isPrecededByOcrTiming(value, index)) {
+      return null;
+    }
+    var depth = 0;
+    var end = -1;
+    for (var i = index; i < value.length; i++) {
+      final code = value.codeUnitAt(i);
+      if (code == 91 /* '[' */) {
+        depth++;
+      } else if (code == 93 /* ']' */) {
+        depth--;
+        if (depth == 0) {
+          end = i;
+          break;
+        }
+      }
+    }
+    if (end <= index) {
+      return null;
+    }
+    final raw = value.substring(index, end + 1);
+    final inner = value.substring(index + 1, end).trim();
+    final isEmptyResult =
+        inner.isEmpty || inner == "''" || inner == '""';
+    return TextSpan(
+      text: raw,
+      style: isEmptyResult ? _styleError(baseStyle) : _styleSuccess(baseStyle),
+    );
+  }
+
+  /// Checks whether `[index]` immediately follows `[TAG 0.123s] `.
+  bool _isPrecededByOcrTiming(String value, int index) {
+    if (index < 7 ||
+        value[index - 1] != ' ' ||
+        value[index - 2] != ']' ||
+        value[index - 3] != 's') {
+      return false;
+    }
+    final openBracket = value.lastIndexOf('[', index - 3);
+    if (openBracket < 0) {
+      return false;
+    }
+    final tagBody = value.substring(openBracket + 1, index - 2);
+    final spaceIdx = tagBody.indexOf(' ');
+    if (spaceIdx <= 0) {
+      return false;
+    }
+    final tag = tagBody.substring(0, spaceIdx);
+    final timing = tagBody.substring(spaceIdx + 1);
+    if (!timing.endsWith('s') || timing.length < 2) {
+      return false;
+    }
+    final numPart = timing.substring(0, timing.length - 1);
+    return double.tryParse(numPart) != null &&
+        tag.codeUnits.any((c) => (c >= 65 && c <= 90) || (c >= 97 && c <= 122));
+  }
+
+  /// Highlights `win:<n>` and `failure:<n>` counters in battle summary lines.
+  TextSpan? _matchBattleCount(String value, int index) {
+    final before = index == 0 ? 32 : value.codeUnitAt(index - 1);
+    if (_isWordCode(before)) {
+      return null;
+    }
+    String? prefix;
+    var isWin = false;
+    if (value.startsWith('win:', index)) {
+      prefix = 'win:';
+      isWin = true;
+    } else if (value.startsWith('failure:', index)) {
+      prefix = 'failure:';
+    } else {
+      return null;
+    }
+    var end = index + prefix.length;
+    while (end < value.length &&
+        value.codeUnitAt(end) >= 48 &&
+        value.codeUnitAt(end) <= 57) {
+      end++;
+    }
+    if (end == index + prefix.length) {
+      return null;
+    }
+    final digits = value.substring(index + prefix.length, end);
+    final success = isWin || digits == '0';
+    return TextSpan(
+      text: value.substring(index, end),
+      style: success ? _styleSuccess(baseStyle) : _styleError(baseStyle),
+    );
   }
 
   /// Returns the matched timestamp length at the current index.
@@ -175,7 +284,12 @@ class _LogTextSpanBuilder {
     _LogToken('ERROR', _styleError),
     _LogToken('INFO', _styleInfo),
     _LogToken('True', _styleSuccess),
+    _LogToken('true', _styleSuccess),
+    _LogToken('胜利', _styleSuccess),
     _LogToken('False', _styleError),
+    _LogToken('false', _styleError),
+    _LogToken('失败', _styleError),
+    _LogToken('timeout', _styleError),
     _LogToken('None', _styleNone),
   ];
 
@@ -194,9 +308,12 @@ class _LogTextSpanBuilder {
     return base.copyWith(color: Colors.red);
   }
 
-  /// Styles successful boolean-like tokens.
+  /// Styles successful boolean-like and OCR-hit tokens.
   static TextStyle _styleSuccess(TextStyle base) {
-    return base.copyWith(color: Colors.lightGreen);
+    return base.copyWith(
+      color: Colors.lightGreen,
+      fontWeight: FontWeight.w600,
+    );
   }
 
   /// Styles null-like tokens.
