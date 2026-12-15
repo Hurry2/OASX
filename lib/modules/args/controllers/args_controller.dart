@@ -18,10 +18,29 @@ class ArgsController extends GetxController {
   static final RegExp _timeDeltaPattern = RegExp(r'^\d{2,} \d{2}:\d{2}:\d{2}$');
 
   final Map<String, dynamic> _originalValues = {};
+  final Map<String, String> _selectedGroupByTask = {};
   String _loadedConfig = '';
   String _loadedTask = '';
   List<String> _scopeScripts = const [];
   SaveArgumentCallback? _saveArgumentOverride;
+
+  /// 获取指定任务上次选中的分组标签名（跨配置切换保留）。
+  String selectedGroupForTask(String taskName) {
+    final key = taskName.trim();
+    if (key.isEmpty) {
+      return '';
+    }
+    return _selectedGroupByTask[key] ?? '';
+  }
+
+  /// 记录指定任务当前选中的分组标签名。
+  void selectGroupForTask(String taskName, String groupName) {
+    final key = taskName.trim();
+    if (key.isEmpty || groupName.isEmpty) {
+      return;
+    }
+    _selectedGroupByTask[key] = groupName;
+  }
 
   static bool isImmediateSchedulingField(String group, String argument) {
     return group == schedulerGroup && argument == nextRunArg;

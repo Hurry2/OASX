@@ -92,6 +92,31 @@ class _ArgsState extends State<Args> {
   /// 不会重刷整页；也不再需要滚动定位，原来"点一下滑过去"的卡顿一并消失。
   final ValueNotifier<String> _currentGroup = ValueNotifier<String>('');
 
+  String get _selectedTask =>
+      (widget.taskName ?? Get.parameters['task'] ?? '').trim();
+
+  @override
+  void initState() {
+    super.initState();
+    _syncSavedGroup();
+  }
+
+  @override
+  void didUpdateWidget(covariant Args oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.taskName != widget.taskName) {
+      _syncSavedGroup();
+    }
+  }
+
+  void _syncSavedGroup() {
+    if (!Get.isRegistered<ArgsController>()) {
+      return;
+    }
+    _currentGroup.value =
+        Get.find<ArgsController>().selectedGroupForTask(_selectedTask);
+  }
+
   @override
   void dispose() {
     _currentGroup.dispose();
@@ -112,6 +137,9 @@ class _ArgsState extends State<Args> {
   /// 切到某个分组（纯切换，不滚动）。
   void _selectGroup(String name) {
     _currentGroup.value = name;
+    if (Get.isRegistered<ArgsController>()) {
+      Get.find<ArgsController>().selectGroupForTask(_selectedTask, name);
+    }
   }
 
   /// 一个分组的表单内容（标题 + 可选拖拽手柄 + 参数列表）。
