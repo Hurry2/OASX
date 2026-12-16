@@ -81,7 +81,11 @@ extension HomeDashboardDragCopyX on HomeDashboardController {
         return false;
       }
       await _refreshCopiedConfigs([normalizedDestination]);
-      Get.snackbar(I18n.success.tr, payload.displayLabel.tr);
+      showAppSnackbar(
+        I18n.success.tr,
+        payload.displayLabel.tr,
+        type: AppNotificationType.success,
+      );
       return true;
     } finally {
       _setDragCopyPending(normalizedDestination, false);

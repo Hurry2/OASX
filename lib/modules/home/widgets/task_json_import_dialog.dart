@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:oasx/translation/i18n_content.dart';
+import 'package:oasx/utils/app_snackbar.dart';
 import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 
 class TaskJsonImportRequest {
@@ -173,11 +174,19 @@ class _TaskJsonImportDialogState extends State<TaskJsonImportDialog> {
           final path = uri.toFilePath();
           _selectFile(fileName: _fileNameFromPath(path), filePath: path);
         },
-        onError: (_) => Get.snackbar(I18n.tip.tr, I18n.taskJsonImportFailed.tr),
+        onError: (_) => showAppSnackbar(
+          I18n.tip.tr,
+          I18n.taskJsonImportFailed.tr,
+          type: AppNotificationType.error,
+        ),
       );
       return;
     }
-    Get.snackbar(I18n.tip.tr, I18n.taskJsonImportFailed.tr);
+    showAppSnackbar(
+      I18n.tip.tr,
+      I18n.taskJsonImportFailed.tr,
+      type: AppNotificationType.error,
+    );
   }
 
   void _selectFile({

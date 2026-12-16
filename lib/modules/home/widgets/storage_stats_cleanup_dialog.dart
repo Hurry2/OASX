@@ -4,6 +4,7 @@ import 'package:oasx/modules/home/controllers/storage_stats_controller.dart';
 import 'package:oasx/modules/home/models/storage_stats_models.dart';
 import 'package:oasx/service/storage_stats_prefs_service.dart';
 import 'package:oasx/translation/i18n_content.dart';
+import 'package:oasx/utils/app_snackbar.dart';
 
 /// Retention presets offered by the cleanup dialog, in days.
 ///
@@ -222,24 +223,30 @@ class _StorageCleanupDialogState extends State<_StorageCleanupDialog> {
     final deleted = report?.deleted;
     Navigator.of(context).pop();
     if (!applied || deleted == null) {
-      Get.snackbar(I18n.storageStatsCleanup.tr, I18n.error.tr);
+      showAppSnackbar(
+        I18n.storageStatsCleanup.tr,
+        I18n.error.tr,
+        type: AppNotificationType.error,
+      );
       return;
     }
     if (report != null && report.failedCount > 0) {
-      Get.snackbar(
+      showAppSnackbar(
         I18n.storageStatsCleanup.tr,
         I18n.storageStatsCleanupFailed.trParams({
           'count': '${report.failedCount}',
         }),
+        type: AppNotificationType.warning,
       );
       return;
     }
-    Get.snackbar(
+    showAppSnackbar(
       I18n.storageStatsCleanup.tr,
       I18n.storageStatsCleanupDone.trParams({
         'files': '${deleted.files}',
         'size': formatStorageStatsBytes(deleted.bytes),
       }),
+      type: AppNotificationType.success,
     );
   }
 

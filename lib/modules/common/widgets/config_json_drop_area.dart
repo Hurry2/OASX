@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:oasx/translation/i18n_content.dart';
+import 'package:oasx/utils/app_snackbar.dart';
 import 'package:styled_widget/styled_widget.dart';
 import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 
@@ -87,11 +88,19 @@ class _ConfigJsonDropAreaState extends State<ConfigJsonDropArea> {
             _selectPath(uri.toFilePath());
           }
         },
-        onError: (_) => Get.snackbar(I18n.tip.tr, I18n.configImportFailed.tr),
+        onError: (_) => showAppSnackbar(
+          I18n.tip.tr,
+          I18n.configImportFailed.tr,
+          type: AppNotificationType.error,
+        ),
       );
       return;
     }
-    Get.snackbar(I18n.tip.tr, I18n.configImportFailed.tr);
+    showAppSnackbar(
+      I18n.tip.tr,
+      I18n.configImportFailed.tr,
+      type: AppNotificationType.error,
+    );
   }
 
   Widget _dropText(ThemeData theme) {
@@ -124,7 +133,11 @@ class _ConfigJsonDropAreaState extends State<ConfigJsonDropArea> {
 
   void _selectPath(String path) {
     if (!path.toLowerCase().endsWith('.json')) {
-      Get.snackbar(I18n.tip.tr, I18n.configJsonFileInvalid.tr);
+      showAppSnackbar(
+        I18n.tip.tr,
+        I18n.configJsonFileInvalid.tr,
+        type: AppNotificationType.warning,
+      );
       return;
     }
     _setDragging(false);

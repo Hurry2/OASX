@@ -276,10 +276,18 @@ class ApiClient {
       ),
     );
     if (res.isSuccess && res.data == true) {
-      Get.snackbar(I18n.notifyTestSuccess.tr, '');
+      showAppSnackbar(
+        I18n.notifyTestSuccess.tr,
+        '',
+        type: AppNotificationType.success,
+      );
       return true;
     }
-    Get.snackbar(I18n.notifyTestFailed.tr, res.data.toString());
+    showAppSnackbar(
+      I18n.notifyTestFailed.tr,
+      res.data.toString(),
+      type: AppNotificationType.error,
+    );
     return false;
   }
 

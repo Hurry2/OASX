@@ -16,6 +16,7 @@ import 'package:oasx/service/app_update/installers/windows_update_installer.dart
 import 'package:oasx/service/app_update/models/app_update_plan.dart';
 import 'package:oasx/service/app_update/update_package_io.dart';
 import 'package:oasx/translation/i18n_content.dart';
+import 'package:oasx/utils/app_snackbar.dart';
 import 'package:oasx/utils/logger.dart';
 import 'package:oasx/utils/platform_utils.dart';
 import 'package:path_provider/path_provider.dart';
@@ -63,7 +64,11 @@ class AppUpdateService extends GetxService {
         // 落盘：更新检查失败只弹 snackbar 的话，事后完全查不到原因。
         logger.w('update check failed: $message');
         if (showTip) {
-          Get.snackbar(I18n.tip.tr, message);
+          showAppSnackbar(
+            I18n.tip.tr,
+            message,
+            type: AppNotificationType.error,
+          );
         }
         return;
       }
@@ -80,7 +85,11 @@ class AppUpdateService extends GetxService {
       );
       if (!hasUpdate) {
         if (showTip) {
-          Get.snackbar(I18n.tip.tr, I18n.noNewVersion.tr);
+          showAppSnackbar(
+            I18n.tip.tr,
+            I18n.noNewVersion.tr,
+            type: AppNotificationType.info,
+          );
         }
         return;
       }
@@ -105,18 +114,34 @@ class AppUpdateService extends GetxService {
     }
     isInstalling.value = true;
     _resetDownloadProgress();
-    Get.snackbar(I18n.tip.tr, I18n.updateDownloading.tr);
+    showAppSnackbar(
+      I18n.tip.tr,
+      I18n.updateDownloading.tr,
+      type: AppNotificationType.info,
+    );
     try {
       final package = await _downloadPackage(plan);
       final isValid = await _validatePackage(package);
       if (!isValid) {
-        Get.snackbar(I18n.tip.tr, I18n.updateInvalidPackage.tr);
+        showAppSnackbar(
+          I18n.tip.tr,
+          I18n.updateInvalidPackage.tr,
+          type: AppNotificationType.error,
+        );
         return;
       }
-      Get.snackbar(I18n.tip.tr, I18n.updatePreparing.tr);
+      showAppSnackbar(
+        I18n.tip.tr,
+        I18n.updatePreparing.tr,
+        type: AppNotificationType.info,
+      );
       await _createInstaller().install(package);
       if (!PlatformUtils.isWindows) {
-        Get.snackbar(I18n.tip.tr, I18n.updateInstallStarted.tr);
+        showAppSnackbar(
+          I18n.tip.tr,
+          I18n.updateInstallStarted.tr,
+          type: AppNotificationType.success,
+        );
       }
     } catch (error) {
       if (_isDownloadCancelled(error)) {
@@ -125,7 +150,11 @@ class AppUpdateService extends GetxService {
       final message = error.toString().contains('permission_required')
           ? I18n.updateAllowUnknownApps.tr
           : I18n.updateDownloadFailed.tr;
-      Get.snackbar(I18n.tip.tr, message);
+      showAppSnackbar(
+        I18n.tip.tr,
+        message,
+        type: AppNotificationType.error,
+      );
     } finally {
       _activeDownloadSession = null;
       isInstalling.value = false;

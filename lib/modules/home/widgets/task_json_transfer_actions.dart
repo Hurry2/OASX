@@ -11,6 +11,7 @@ import 'package:oasx/modules/args/index.dart';
 import 'package:oasx/modules/home/widgets/task_json_import_dialog.dart';
 import 'package:oasx/service/websocket_service.dart';
 import 'package:oasx/translation/i18n_content.dart';
+import 'package:oasx/utils/app_snackbar.dart';
 import 'package:oasx/utils/browser_download_io.dart'
     if (dart.library.html) 'package:oasx/utils/browser_download_web.dart';
 import 'package:oasx/utils/file_save_stub.dart'
@@ -86,7 +87,11 @@ class _TaskJsonTransferActionsState extends State<TaskJsonTransferActions> {
         widget.configName,
         'get_schedule',
       );
-      Get.snackbar(I18n.tip.tr, I18n.taskJsonImportSuccess.tr);
+      showAppSnackbar(
+        I18n.tip.tr,
+        I18n.taskJsonImportSuccess.tr,
+        type: AppNotificationType.success,
+      );
     }, I18n.taskJsonImportFailed.tr);
   }
 
@@ -102,7 +107,11 @@ class _TaskJsonTransferActionsState extends State<TaskJsonTransferActions> {
           payload.fileName,
           mimeType: 'application/json',
         );
-        Get.snackbar(I18n.tip.tr, I18n.taskJsonExportSuccess.tr);
+        showAppSnackbar(
+          I18n.tip.tr,
+          I18n.taskJsonExportSuccess.tr,
+          type: AppNotificationType.success,
+        );
         return;
       }
       final path = await FilePicker.platform.saveFile(
@@ -115,7 +124,11 @@ class _TaskJsonTransferActionsState extends State<TaskJsonTransferActions> {
       if (shouldWritePickedSavePath()) {
         await saveBytesToPath(path, payload.bytes);
       }
-      Get.snackbar(I18n.tip.tr, I18n.taskJsonExportSuccess.tr);
+      showAppSnackbar(
+        I18n.tip.tr,
+        I18n.taskJsonExportSuccess.tr,
+        type: AppNotificationType.success,
+      );
     }, I18n.taskJsonExportFailed.tr);
   }
 
@@ -128,7 +141,11 @@ class _TaskJsonTransferActionsState extends State<TaskJsonTransferActions> {
       const encoder = JsonEncoder.withIndent('  ');
       final text = payload is String ? payload : encoder.convert(payload);
       await Clipboard.setData(ClipboardData(text: text));
-      Get.snackbar(I18n.tip.tr, I18n.taskJsonCopySuccess.tr);
+      showAppSnackbar(
+        I18n.tip.tr,
+        I18n.taskJsonCopySuccess.tr,
+        type: AppNotificationType.success,
+      );
     }, I18n.taskJsonCopyFailed.tr);
   }
 
@@ -151,7 +168,11 @@ class _TaskJsonTransferActionsState extends State<TaskJsonTransferActions> {
       await action();
     } catch (e) {
       final message = e is ConfigTransferException ? e.message : fallback;
-      Get.snackbar(I18n.tip.tr, message);
+      showAppSnackbar(
+        I18n.tip.tr,
+        message,
+        type: AppNotificationType.error,
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }

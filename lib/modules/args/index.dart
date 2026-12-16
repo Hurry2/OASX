@@ -13,6 +13,7 @@ import 'package:flutter_pickers/time_picker/model/pduration.dart';
 import 'package:flutter_pickers/time_picker/model/suffix.dart';
 import 'package:get/get.dart';
 import 'package:oasx/api/api_client.dart';
+import 'package:oasx/utils/app_snackbar.dart';
 import 'package:oasx/modules/common/models/config_drag_payload.dart';
 import 'package:oasx/modules/common/widgets/drag_copy_feedback.dart';
 import 'package:oasx/service/websocket_service.dart';
@@ -512,15 +513,17 @@ class ArgsDraftBar extends StatelessWidget {
                         final contextText = scriptName.isEmpty
                             ? localizedTaskName
                             : '$scriptName / $localizedTaskName';
-                        Get.snackbar(
+                        showAppSnackbar(
                           I18n.settingSaved.tr,
                           contextText,
+                          type: AppNotificationType.success,
                         );
                         return;
                       }
-                      Get.snackbar(
+                      showAppSnackbar(
                         I18n.error.tr,
                         I18n.argsValidationFailed.tr,
+                        type: AppNotificationType.error,
                       );
                     },
               icon: controller.isSavingDraft.value

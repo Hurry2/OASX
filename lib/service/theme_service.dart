@@ -8,6 +8,7 @@ import 'package:oasx/config/theme.dart';
 import 'package:oasx/modules/common/models/storage_key.dart';
 import 'package:oasx/service/system_tray_service.dart';
 import 'package:oasx/translation/i18n_content.dart';
+import 'package:oasx/utils/app_snackbar.dart';
 import 'package:oasx/utils/platform_utils.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -147,7 +148,11 @@ class ThemeService extends GetxService {
     if (extension.isEmpty) {
       // Flutter 内置解码器只认 PNG/JPEG/WebP/GIF/BMP（HEIC 之类解不了），
       // 所以宁可直接拒绝，也不要静默改名成 .png 留一张打不开的图。
-      Get.snackbar(I18n.tip.tr, I18n.wallpaperUnsupported.tr);
+      showAppSnackbar(
+        I18n.tip.tr,
+        I18n.wallpaperUnsupported.tr,
+        type: AppNotificationType.warning,
+      );
       return;
     }
     await _removeExistingWallpapers(target);

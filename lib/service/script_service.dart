@@ -11,6 +11,7 @@ import 'package:oasx/modules/home/models/script_order.dart';
 import 'package:oasx/modules/home/models/taskitem_model.dart';
 import 'package:oasx/service/websocket_service.dart';
 import 'package:oasx/translation/i18n_content.dart';
+import 'package:oasx/utils/app_snackbar.dart';
 import 'package:oasx/utils/extension_utils.dart';
 import 'package:oasx/utils/platform_utils.dart';
 import 'package:oasx/utils/time_utils.dart';
@@ -167,10 +168,11 @@ class ScriptService extends GetxService {
       final scriptModel = findScriptModel(scriptName);
       if (scriptModel != null &&
           scriptModel.state.value == ScriptState.running) {
-        Get.snackbar(
+        showAppSnackbar(
           I18n.tip.tr,
           I18n.configUpdateTip.tr,
-          duration: const Duration(milliseconds: 2000),
+          duration: const Duration(seconds: 2),
+          type: AppNotificationType.warning,
         );
         return false;
       }

@@ -257,7 +257,11 @@ class SettingsController extends GetxController {
         unawaited(_resetDashboardAfterKillServer());
       }
     } else if (showTip) {
-      Get.snackbar(I18n.killServerFailure.tr, I18n.killServerFailureMsg.tr);
+      showAppSnackbar(
+        I18n.killServerFailure.tr,
+        I18n.killServerFailureMsg.tr,
+        type: AppNotificationType.error,
+      );
     }
     return success;
   }

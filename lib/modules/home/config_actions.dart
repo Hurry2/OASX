@@ -6,6 +6,7 @@ import 'package:oasx/api/api_client.dart';
 import 'package:oasx/api/config_transfer_models.dart';
 import 'package:oasx/service/script_service.dart';
 import 'package:oasx/translation/i18n_content.dart';
+import 'package:oasx/utils/app_snackbar.dart';
 import 'package:oasx/utils/browser_download_io.dart'
     if (dart.library.html) 'package:oasx/utils/browser_download_web.dart';
 import 'package:oasx/utils/file_save_stub.dart'
@@ -41,7 +42,7 @@ class ConfigActions {
 
     final success = await scriptService.renameConfig(oldName, newName);
     if (!success) {
-      Get.snackbar(I18n.error.tr, '');
+      showAppSnackbar(I18n.error.tr, '', type: AppNotificationType.error);
     }
     return success;
   }
@@ -107,7 +108,7 @@ class ConfigActions {
         Get.back();
         final success = await scriptService.deleteConfig(name);
         if (!success) {
-          Get.snackbar(I18n.error.tr, '');
+          showAppSnackbar(I18n.error.tr, '', type: AppNotificationType.error);
         }
       },
       onCancel: () {},
@@ -123,7 +124,11 @@ class ConfigActions {
           payload.fileName,
           mimeType: 'application/json',
         );
-        Get.snackbar(I18n.tip.tr, I18n.configExportSuccess.tr);
+        showAppSnackbar(
+          I18n.tip.tr,
+          I18n.configExportSuccess.tr,
+          type: AppNotificationType.success,
+        );
         return;
       }
       final path = await FilePicker.platform.saveFile(
@@ -138,12 +143,20 @@ class ConfigActions {
       if (shouldWritePickedSavePath()) {
         await saveBytesToPath(path, payload.bytes);
       }
-      Get.snackbar(I18n.tip.tr, I18n.configExportSuccess.tr);
+      showAppSnackbar(
+        I18n.tip.tr,
+        I18n.configExportSuccess.tr,
+        type: AppNotificationType.success,
+      );
     } catch (e) {
       final message = e is ConfigTransferException
           ? e.message
           : I18n.configExportFailed.tr;
-      Get.snackbar(I18n.tip.tr, message);
+      showAppSnackbar(
+        I18n.tip.tr,
+        message,
+        type: AppNotificationType.error,
+      );
     }
   }
 }

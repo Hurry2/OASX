@@ -192,10 +192,11 @@ extension ScriptLogBrowserErrorsX on ScriptLogBrowserController {
           payload.fileName,
           mimeType: 'image/png',
         );
-        Get.snackbar(
+        showAppSnackbar(
           I18n.tip.tr,
           I18n.homeLogImageSaveSuccess.tr,
-          duration: const Duration(seconds: 1),
+          duration: const Duration(seconds: 2),
+          type: AppNotificationType.success,
         );
         return;
       }
@@ -211,16 +212,18 @@ extension ScriptLogBrowserErrorsX on ScriptLogBrowserController {
       if (!_isMobileTargetPlatform()) {
         await saveBytesToPath(path, payload.bytes);
       }
-      Get.snackbar(
+      showAppSnackbar(
         I18n.tip.tr,
         I18n.homeLogImageSaveSuccess.tr,
-        duration: const Duration(seconds: 1),
+        duration: const Duration(seconds: 2),
+        type: AppNotificationType.success,
       );
     } catch (_) {
-      Get.snackbar(
+      showAppSnackbar(
         I18n.tip.tr,
         I18n.homeLogImageSaveFailed.tr,
-        duration: const Duration(seconds: 2),
+        duration: const Duration(seconds: 3),
+        type: AppNotificationType.error,
       );
     } finally {
       downloadingImageKeys.remove(downloadKey);
@@ -235,10 +238,11 @@ extension ScriptLogBrowserErrorsX on ScriptLogBrowserController {
     }
     final content = detail.log.content;
     if (content.trim().isEmpty) {
-      Get.snackbar(
+      showAppSnackbar(
         I18n.tip.tr,
         I18n.homeLogReportSaveFailed.tr,
-        duration: const Duration(seconds: 2),
+        duration: const Duration(seconds: 3),
+        type: AppNotificationType.error,
       );
       return;
     }
@@ -248,10 +252,11 @@ extension ScriptLogBrowserErrorsX on ScriptLogBrowserController {
     try {
       if (kIsWeb) {
         await downloadBytesToBrowser(bytes, fileName, mimeType: 'text/markdown');
-        Get.snackbar(
+        showAppSnackbar(
           I18n.tip.tr,
           I18n.homeLogReportSaveSuccess.tr,
-          duration: const Duration(seconds: 1),
+          duration: const Duration(seconds: 2),
+          type: AppNotificationType.success,
         );
         return;
       }
@@ -267,16 +272,18 @@ extension ScriptLogBrowserErrorsX on ScriptLogBrowserController {
       if (!_isMobileTargetPlatform()) {
         await saveBytesToPath(path, bytes);
       }
-      Get.snackbar(
+      showAppSnackbar(
         I18n.tip.tr,
         I18n.homeLogReportSaveSuccess.tr,
-        duration: const Duration(seconds: 1),
+        duration: const Duration(seconds: 2),
+        type: AppNotificationType.success,
       );
     } catch (_) {
-      Get.snackbar(
+      showAppSnackbar(
         I18n.tip.tr,
         I18n.homeLogReportSaveFailed.tr,
-        duration: const Duration(seconds: 2),
+        duration: const Duration(seconds: 3),
+        type: AppNotificationType.error,
       );
     } finally {
       downloadingErrorReport.value = false;

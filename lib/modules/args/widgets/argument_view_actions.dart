@@ -81,10 +81,11 @@ extension _ArgumentViewActions on _ArgumentViewState {
   }
 
   void showSnakbar(dynamic value) {
-    Get.snackbar(
+    showAppSnackbar(
       I18n.settingSaved.tr,
       '$value'.tr,
-      duration: const Duration(seconds: 1),
+      duration: const Duration(seconds: 2),
+      type: AppNotificationType.success,
     );
   }
 }
