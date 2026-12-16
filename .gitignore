@@ -54,6 +54,7 @@ app.*.map.json
 AGENTS.md
 CLAUDE.md
 .agents/
+skills-lock.json
 .codex/
 .claude/
 openspec/
