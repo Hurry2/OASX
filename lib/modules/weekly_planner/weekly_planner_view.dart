@@ -347,11 +347,10 @@ class _WeeklyPlannerViewState extends State<WeeklyPlannerView> {
       runSpacing: 6,
       children: [
         for (var d = 1; d <= 7; d++)
-          ChoiceChip(
-            label: Text(_shortLabels[d - 1]),
+          _WeekdayToggleChip(
+            label: _shortLabels[d - 1],
             selected: selected.contains(d),
-            visualDensity: VisualDensity.compact,
-            onSelected: (_) => _controller.toggleTaskDay(task, d),
+            onTap: () => _controller.toggleTaskDay(task, d),
           ),
       ],
     );
@@ -401,7 +400,7 @@ class _WeeklyPlannerViewState extends State<WeeklyPlannerView> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(
             children: [
-              SizedBox(width: 220, child: titleBlock),
+              SizedBox(width: 200, child: titleBlock),
               Switch(
                 value: task.enable,
                 onChanged: (v) => _controller.setTaskEnable(task, v),
@@ -520,6 +519,54 @@ class _WeeklyPlannerViewState extends State<WeeklyPlannerView> {
     dashboard.openTaskParameters(
       task.task,
       source: HomeTaskParameterEntrySource.tasks,
+    );
+  }
+}
+
+/// Fixed-width weekday toggle chip without a checkmark so all 7 days stay on
+/// one horizontal row regardless of selection state.
+class _WeekdayToggleChip extends StatelessWidget {
+  const _WeekdayToggleChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final bg = selected ? scheme.primary : scheme.surface;
+    final fg = selected ? scheme.onPrimary : scheme.onSurface;
+    final borderColor =
+        selected ? scheme.primary : scheme.outlineVariant.withValues(alpha: 0.9);
+    return Material(
+      color: bg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(color: borderColor),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: SizedBox(
+          width: 34,
+          height: 30,
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: fg,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
