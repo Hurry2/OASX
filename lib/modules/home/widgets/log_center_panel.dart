@@ -19,10 +19,17 @@ part 'log_center_panel_scroll.dart';
 /// Script log center backed by the `/logs` browser API.
 class LogCenterPanel extends StatefulWidget {
   /// Creates one script log center.
-  const LogCenterPanel({super.key, required this.scriptName});
+  const LogCenterPanel({
+    super.key,
+    required this.scriptName,
+    this.headerTrailing,
+  });
 
   /// Active script name.
   final String scriptName;
+
+  /// Optional trailing actions rendered at the end of the header toolbar.
+  final Widget? headerTrailing;
 
   @override
   State<LogCenterPanel> createState() => _LogCenterPanelState();
@@ -101,6 +108,7 @@ class _LogCenterPanelState extends State<LogCenterPanel> {
             LogCenterToolbar(
               controller: controller,
               onToggleLineWrap: () => _handleLogCenterLineWrapToggle(this),
+              trailing: widget.headerTrailing,
             ),
             const SizedBox(height: 8),
             Expanded(

@@ -28,6 +28,7 @@ enum StorageKey {
   homeWorkbenchCollectionWidth,
   homeWorkbenchSplitRatio,
   homeWorkbenchSidebarCollapsed,
+  homeMonitorPanelCollapsed,
   autoDeploy,
   storageStatsCleanup,
   storageStatsTrendView,

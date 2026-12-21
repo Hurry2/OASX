@@ -141,6 +141,7 @@ class HomeDashboardController extends GetxController with WidgetsBindingObserver
   final workbenchCollectionWidth = kHomeWorkbenchDefaultCollectionWidth.obs;
   final workbenchSplitRatio = kHomeWorkbenchDefaultSplitRatio.obs;
   final workbenchSidebarCollapsed = false.obs;
+  final monitorPanelCollapsed = false.obs;
   final workbenchLayoutMode = HomeWorkbenchLayoutMode.singlePane.obs;
   final activeWorkbenchTab = HomeWorkbenchTab.status.obs;
   final _lastPrimaryWorkbenchTab = HomeWorkbenchTab.status.obs;
@@ -160,6 +161,7 @@ class HomeDashboardController extends GetxController with WidgetsBindingObserver
     _loadWorkbenchCollectionWidth();
     _loadWorkbenchSplitRatio();
     _loadWorkbenchSidebarCollapsed();
+    _loadMonitorPanelCollapsed();
     syncWorkspaceState();
     _workspaceSyncWorker = everAll(
       [_scriptService.scriptOrderList, _scriptService.scriptModelMap],

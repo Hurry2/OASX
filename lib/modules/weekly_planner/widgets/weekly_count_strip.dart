@@ -8,9 +8,16 @@ import 'package:oasx/modules/weekly_planner/weekly_planner_view.dart';
 
 /// Compact Mon-Sun weekly task count strip + horizontal daily task preview.
 class WeeklyCountStrip extends StatefulWidget {
-  const WeeklyCountStrip({super.key, required this.scriptName});
+  const WeeklyCountStrip({
+    super.key,
+    required this.scriptName,
+    this.trailingAction,
+  });
 
   final String scriptName;
+
+  /// Optional action rendered at the far right of the top weekday row.
+  final Widget? trailingAction;
 
   @override
   State<WeeklyCountStrip> createState() => _WeeklyCountStripState();
@@ -44,9 +51,9 @@ class _WeeklyCountStripState extends State<WeeklyCountStrip> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Card(
-      margin: EdgeInsets.zero,
+      margin: const EdgeInsets.fromLTRB(4, 4, 4, 0),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
         child: Obx(() {
           final summary = _controller.summary.value;
           final today = summary?.todayWeekday ?? DateTime.now().weekday;
@@ -58,8 +65,10 @@ class _WeeklyCountStripState extends State<WeeklyCountStrip> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
+              SizedBox(
+                height: 36,
+                child: Row(
+                  children: [
                   Icon(
                     Icons.calendar_month_rounded,
                     size: 16,
@@ -96,7 +105,12 @@ class _WeeklyCountStripState extends State<WeeklyCountStrip> {
                     icon: const Icon(Icons.open_in_new_rounded, size: 15),
                     label: const Text('详情'),
                   ),
+                  if (widget.trailingAction != null) ...[
+                    const SizedBox(width: 4),
+                    widget.trailingAction!,
+                  ],
                 ],
+                ),
               ),
               const SizedBox(height: 6),
               Row(

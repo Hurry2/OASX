@@ -56,7 +56,7 @@ class ActiveConfigPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
         child: Obx(() {
           final script = controller.activeScriptModel;
           final currentTab = controller.displayedWorkbenchTabFor(layoutMode);
@@ -85,8 +85,10 @@ class ActiveConfigPanel extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
+              SizedBox(
+                height: 36,
+                child: Row(
+                  children: [
                   if (onBackToScripts != null)
                     IconButton(
                       tooltip: I18n.scriptList.tr,
@@ -139,9 +141,9 @@ class ActiveConfigPanel extends StatelessWidget {
                     iconSize: isSinglePane ? 22 : 24,
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
-                    constraints: BoxConstraints.tightFor(
-                      width: isSinglePane ? 36 : 40,
-                      height: isSinglePane ? 36 : 40,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 36,
+                      height: 36,
                     ),
                     icon: Icon(
                       Icons.power_settings_new_rounded,
@@ -178,6 +180,7 @@ class ActiveConfigPanel extends StatelessWidget {
                       ),
                     ),
                 ],
+                ),
               ),
               const SizedBox(height: 8),
               _PillTabSwitch<HomeWorkbenchTab>(

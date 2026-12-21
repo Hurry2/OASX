@@ -49,4 +49,19 @@ extension HomeDashboardLayoutX on HomeDashboardController {
     workbenchSidebarCollapsed.value = value;
     _storage.write(StorageKey.homeWorkbenchSidebarCollapsed.name, value);
   }
+
+  /// Returns the persisted monitoring panel collapse state.
+  void _loadMonitorPanelCollapsed() {
+    monitorPanelCollapsed.value =
+        _storage.read(StorageKey.homeMonitorPanelCollapsed.name) == true;
+  }
+
+  /// Persists whether the desktop monitoring panel alone is collapsed.
+  void setMonitorPanelCollapsed(bool value) {
+    if (monitorPanelCollapsed.value == value) {
+      return;
+    }
+    monitorPanelCollapsed.value = value;
+    _storage.write(StorageKey.homeMonitorPanelCollapsed.name, value);
+  }
 }

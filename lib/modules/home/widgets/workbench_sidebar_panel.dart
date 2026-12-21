@@ -36,7 +36,26 @@ class WorkbenchSidebarPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        WeeklyCountStrip(scriptName: scriptName),
+        WeeklyCountStrip(
+          scriptName: scriptName,
+          trailingAction: IconButton.filledTonal(
+            key: const ValueKey<String>(
+              'home-workbench-collapse-right-sidebar',
+            ),
+            tooltip: I18n.homeCollapseSidebar.tr,
+            onPressed: onCollapse,
+            iconSize: 16,
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(
+              width: 28,
+              height: 28,
+            ),
+            icon: const Icon(
+              Icons.keyboard_double_arrow_right_rounded,
+            ),
+          ),
+        ),
         const SizedBox(height: 4),
         Expanded(
           child: LayoutBuilder(
@@ -175,56 +194,112 @@ class WorkbenchSidebarPanel extends StatelessWidget {
     return Column(
       children: [
         Expanded(
-          child: Row(
-            children: [
-              Expanded(child: LogCenterPanel(scriptName: scriptName)),
-              const SizedBox(width: 4),
-              SizedBox(
-                width: 300,
-                child: StorageStatsPanel(
-                  scriptName: scriptName,
-                  showScreenshot: false,
-                  forcedColumns: 2,
-                  headerTrailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        tooltip: I18n.homeClickStatsTab.tr,
-                        onPressed: () => _openClickStatsDialog(context),
-                        iconSize: 18,
-                        visualDensity: VisualDensity.compact,
-                        constraints: const BoxConstraints.tightFor(
-                          width: 28,
-                          height: 28,
-                        ),
-                        padding: EdgeInsets.zero,
-                        icon: _HeatmapMouseIcon(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                      IconButton(
-                        key: const ValueKey<String>(
-                          'home-workbench-collapse-right-sidebar',
-                        ),
-                        tooltip: I18n.homeCollapseSidebar.tr,
-                        onPressed: onCollapse,
-                        iconSize: 18,
-                        visualDensity: VisualDensity.compact,
-                        constraints: const BoxConstraints.tightFor(
-                          width: 28,
-                          height: 28,
-                        ),
-                        padding: EdgeInsets.zero,
-                        icon: const Icon(
-                          Icons.keyboard_double_arrow_right_rounded,
-                        ),
-                      ),
-                    ],
+          child: Obx(() {
+            final monitorCollapsed = controller.monitorPanelCollapsed.value;
+            return Row(
+              children: [
+                Expanded(
+                  child: LogCenterPanel(
+                    scriptName: scriptName,
+                    headerTrailing: monitorCollapsed
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 1,
+                                height: 14,
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 4),
+                                color: scheme.outlineVariant,
+                              ),
+                              IconButton(
+                                tooltip: I18n.homeClickStatsTab.tr,
+                                onPressed: () => _openClickStatsDialog(context),
+                                iconSize: 18,
+                                visualDensity: VisualDensity.compact,
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 28,
+                                  height: 28,
+                                ),
+                                padding: EdgeInsets.zero,
+                                icon: _HeatmapMouseIcon(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                              IconButton(
+                                key: const ValueKey<String>(
+                                  'home-monitor-panel-expand',
+                                ),
+                                tooltip: '展开监控面板',
+                                onPressed: () =>
+                                    controller.setMonitorPanelCollapsed(false),
+                                iconSize: 18,
+                                visualDensity: VisualDensity.compact,
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 28,
+                                  height: 28,
+                                ),
+                                padding: EdgeInsets.zero,
+                                icon: const Icon(
+                                  Icons.keyboard_double_arrow_left_rounded,
+                                ),
+                              ),
+                            ],
+                          )
+                        : null,
                   ),
                 ),
-              ),
-            ],
-          ),
+                if (!monitorCollapsed) ...[
+                  const SizedBox(width: 4),
+                  SizedBox(
+                    width: 300,
+                    child: StorageStatsPanel(
+                      scriptName: scriptName,
+                      showScreenshot: false,
+                      forcedColumns: 2,
+                      headerTrailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: I18n.homeClickStatsTab.tr,
+                            onPressed: () => _openClickStatsDialog(context),
+                            iconSize: 18,
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints.tightFor(
+                              width: 28,
+                              height: 28,
+                            ),
+                            padding: EdgeInsets.zero,
+                            icon: _HeatmapMouseIcon(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          IconButton(
+                            key: const ValueKey<String>(
+                              'home-monitor-panel-collapse',
+                            ),
+                            tooltip: '收起监控面板',
+                            onPressed: () =>
+                                controller.setMonitorPanelCollapsed(true),
+                            iconSize: 18,
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints.tightFor(
+                              width: 28,
+                              height: 28,
+                            ),
+                            padding: EdgeInsets.zero,
+                            icon: const Icon(
+                              Icons.keyboard_double_arrow_right_rounded,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            );
+          }),
         ),
         const SizedBox(height: 4),
         SizedBox(

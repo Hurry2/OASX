@@ -7,6 +7,7 @@ class LogCenterToolbar extends StatelessWidget {
     super.key,
     required this.controller,
     required this.onToggleLineWrap,
+    this.trailing,
   });
 
   /// Log browser controller.
@@ -15,6 +16,9 @@ class LogCenterToolbar extends StatelessWidget {
   /// Toggles wrapping with panel-level scroll handling.
   final VoidCallback onToggleLineWrap;
 
+  /// Optional extra controls appended at the far right of the toolbar.
+  final Widget? trailing;
+
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -22,6 +26,10 @@ class LogCenterToolbar extends StatelessWidget {
         Expanded(child: _leadingControls(context)),
         const SizedBox(width: 8),
         _trailingControls(),
+        if (trailing != null) ...[
+          const SizedBox(width: 2),
+          trailing!,
+        ],
       ],
     );
   }
