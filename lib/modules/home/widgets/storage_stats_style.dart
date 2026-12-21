@@ -317,6 +317,7 @@ class StorageDeltaLabel extends StatelessWidget {
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: tone,
               fontWeight: FontWeight.w600,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],

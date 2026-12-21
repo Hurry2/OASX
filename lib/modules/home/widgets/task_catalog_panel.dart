@@ -115,29 +115,34 @@ class _TaskCatalogPanelState extends State<TaskCatalogPanel> {
               if (sections.isEmpty) {
                 return Center(child: Text(I18n.taskNotFound.tr));
               }
-              return ListView.separated(
-                key: const PageStorageKey<String>('home-task-catalog-list'),
+              return Scrollbar(
                 controller: _scrollController,
-                itemCount: sections.length,
-                separatorBuilder: (context, index) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.outlineVariant.withValues(alpha: 0.7),
+                child: ListView.separated(
+                  key: const PageStorageKey<String>('home-task-catalog-list'),
+                  controller: _scrollController,
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  itemCount: sections.length,
+                  separatorBuilder: (context, index) => Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.outlineVariant.withValues(alpha: 0.7),
+                    ),
                   ),
-                ),
-                itemBuilder: (context, index) => _CatalogSectionCard(
-                  controller: widget.controller,
-                  sourceScriptName: widget.scriptModel.name,
-                  section: sections[index],
-                  expanded: _expandedGroups.contains(sections[index].groupName),
-                  forceExpanded: _searchQuery.isNotEmpty,
-                  togglingTasks: _togglingTasks,
-                  onToggleExpanded: () =>
-                      _handleGroupToggle(sections[index].groupName),
+                  itemBuilder: (context, index) => _CatalogSectionCard(
+                    controller: widget.controller,
+                    sourceScriptName: widget.scriptModel.name,
+                    section: sections[index],
+                    expanded:
+                        _expandedGroups.contains(sections[index].groupName),
+                    forceExpanded: _searchQuery.isNotEmpty,
+                    togglingTasks: _togglingTasks,
+                    onToggleExpanded: () =>
+                        _handleGroupToggle(sections[index].groupName),
                   onToggleEnabled: (task, value) =>
                       _handleToggleTaskEnabled(task, value),
                   onOpenTask: widget.onOpenTask,
@@ -148,6 +153,7 @@ class _TaskCatalogPanelState extends State<TaskCatalogPanel> {
                   quickScheduleLocked: quickScheduleLocked,
                   dragEnabled: widget.controller.canUseDesktopDragCopy,
                   activeDragPayload: dragPayload,
+                ),
                 ),
               );
             },
@@ -160,6 +166,8 @@ class _TaskCatalogPanelState extends State<TaskCatalogPanel> {
   Widget _buildToolbar() {
     final searchField = TextField(
       controller: _searchController,
+      autocorrect: false,
+      textInputAction: TextInputAction.search,
       decoration: InputDecoration(
         isDense: true,
         prefixIcon: const Icon(Icons.search_rounded),

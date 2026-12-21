@@ -61,6 +61,8 @@ class ConfigActions {
         key: formKey,
         autovalidateMode: AutovalidateMode.onUserInteraction,
         child: TextFormField(
+          autocorrect: false,
+          textInputAction: TextInputAction.done,
           decoration: InputDecoration(labelText: I18n.newName.tr),
           validator: (String? value) {
             final input = value?.trim() ?? '';

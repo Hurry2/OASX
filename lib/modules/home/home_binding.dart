@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:oasx/modules/home/controllers/dashboard_controller.dart';
 import 'package:oasx/modules/home/controllers/statistics_controller.dart';
 import 'package:oasx/modules/home/controllers/storage_stats_controller.dart';
+import 'package:oasx/modules/weekly_planner/weekly_planner_controller.dart';
 import 'package:oasx/modules/args/index.dart';
 
 class HomeBinding extends Bindings {
@@ -26,6 +27,12 @@ class HomeBinding extends Bindings {
       Get.put<HomeStorageStatsController>(
         HomeStorageStatsController(),
         permanent: true,
+      );
+    }
+    if (!Get.isRegistered<WeeklyPlannerController>()) {
+      Get.lazyPut<WeeklyPlannerController>(
+        () => WeeklyPlannerController(),
+        fenix: true,
       );
     }
   }

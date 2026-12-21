@@ -23,12 +23,7 @@ class _WeeklyPlannerViewState extends State<WeeklyPlannerView> {
   static const _shortLabels = ['一', '二', '三', '四', '五', '六', '日'];
   late final TextEditingController _searchController;
 
-  WeeklyPlannerController get _controller {
-    if (!Get.isRegistered<WeeklyPlannerController>()) {
-      Get.put<WeeklyPlannerController>(WeeklyPlannerController(), permanent: true);
-    }
-    return Get.find<WeeklyPlannerController>();
-  }
+  WeeklyPlannerController get _controller => Get.find<WeeklyPlannerController>();
 
   @override
   void initState() {
@@ -202,6 +197,8 @@ class _WeeklyPlannerViewState extends State<WeeklyPlannerView> {
                     width: isCompactWidth ? double.infinity : 240,
                     child: TextField(
                       controller: _searchController,
+                      autocorrect: false,
+                      textInputAction: TextInputAction.search,
                       decoration: InputDecoration(
                         isDense: true,
                         hintText: '搜索任务名...',
@@ -229,11 +226,16 @@ class _WeeklyPlannerViewState extends State<WeeklyPlannerView> {
                 child: Card(
                   child: tasks.isEmpty
                       ? const Center(child: Text('当前筛选条件下没有任务'))
-                      : ListView.separated(
-                          itemCount: tasks.length,
-                          separatorBuilder: (_, __) => const Divider(height: 1),
-                          itemBuilder: (context, index) =>
-                              _buildTaskRow(context, tasks[index]),
+                      : Scrollbar(
+                          child: ListView.separated(
+                            keyboardDismissBehavior:
+                                ScrollViewKeyboardDismissBehavior.onDrag,
+                            itemCount: tasks.length,
+                            separatorBuilder: (_, __) =>
+                                const Divider(height: 1),
+                            itemBuilder: (context, index) =>
+                                _buildTaskRow(context, tasks[index]),
+                          ),
                         ),
                 ),
               ),
@@ -383,6 +385,7 @@ class _WeeklyPlannerViewState extends State<WeeklyPlannerView> {
                         style: TextStyle(
                           fontSize: 12,
                           color: scheme.onSurfaceVariant,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ),
@@ -413,6 +416,7 @@ class _WeeklyPlannerViewState extends State<WeeklyPlannerView> {
                   style: TextStyle(
                     fontSize: 12,
                     color: scheme.onSurfaceVariant,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),

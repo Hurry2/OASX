@@ -73,35 +73,40 @@ class _TaskStatusPanelState extends State<TaskStatusPanel> {
           Expanded(
             child: visibleTasks.isEmpty
                 ? Center(child: Text(_emptyMessage))
-                : ListView.separated(
-                    key: const PageStorageKey<String>('home-task-status-list'),
+                : Scrollbar(
                     controller: _scrollController,
-                    padding: EdgeInsets.zero,
-                    itemCount: visibleTasks.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      final task = visibleTasks[index];
-                      return TaskStatusRow(
-                        key: ValueKey(task.rowId),
-                        controller: widget.controller,
-                        sourceScriptName: widget.scriptModel.name,
-                        task: task,
-                        canQuickSchedule: widget.canQuickScheduleTask(
-                          task.name,
-                        ),
-                        quickScheduleLocked: quickScheduleLocked,
-                        onSetNextRun: widget.onSetNextRun,
-                        onQuickRun: widget.onQuickRun,
-                        onQuickWait: widget.onQuickWait,
-                        onEditTask: widget.onEditTask,
-                        onDisableTask: _disableTask,
-                        onDismissed: _markTaskHidden,
-                        dragEnabled: widget.controller.canUseDesktopDragCopy,
-                        swipeEnabled: !_isSwipeDisabled(task),
-                        compactActions: widget.compactActions,
-                        activeDragPayload: dragPayload,
-                      );
-                    },
+                    child: ListView.separated(
+                      key: const PageStorageKey<String>('home-task-status-list'),
+                      controller: _scrollController,
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: EdgeInsets.zero,
+                      itemCount: visibleTasks.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      itemBuilder: (context, index) {
+                        final task = visibleTasks[index];
+                        return TaskStatusRow(
+                          key: ValueKey(task.rowId),
+                          controller: widget.controller,
+                          sourceScriptName: widget.scriptModel.name,
+                          task: task,
+                          canQuickSchedule: widget.canQuickScheduleTask(
+                            task.name,
+                          ),
+                          quickScheduleLocked: quickScheduleLocked,
+                          onSetNextRun: widget.onSetNextRun,
+                          onQuickRun: widget.onQuickRun,
+                          onQuickWait: widget.onQuickWait,
+                          onEditTask: widget.onEditTask,
+                          onDisableTask: _disableTask,
+                          onDismissed: _markTaskHidden,
+                          dragEnabled: widget.controller.canUseDesktopDragCopy,
+                          swipeEnabled: !_isSwipeDisabled(task),
+                          compactActions: widget.compactActions,
+                          activeDragPayload: dragPayload,
+                        );
+                      },
+                    ),
                   ),
           ),
         ],
@@ -113,6 +118,8 @@ class _TaskStatusPanelState extends State<TaskStatusPanel> {
   Widget _buildSearchField() {
     return TextField(
       controller: _searchController,
+      autocorrect: false,
+      textInputAction: TextInputAction.search,
       decoration: InputDecoration(
         isDense: true,
         prefixIcon: const Icon(Icons.search_rounded, size: 18),

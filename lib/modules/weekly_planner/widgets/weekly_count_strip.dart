@@ -26,12 +26,7 @@ class WeeklyCountStrip extends StatefulWidget {
 class _WeeklyCountStripState extends State<WeeklyCountStrip> {
   static const _dayLabels = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 
-  WeeklyPlannerController get _controller {
-    if (!Get.isRegistered<WeeklyPlannerController>()) {
-      Get.put<WeeklyPlannerController>(WeeklyPlannerController(), permanent: true);
-    }
-    return Get.find<WeeklyPlannerController>();
-  }
+  WeeklyPlannerController get _controller => Get.find<WeeklyPlannerController>();
 
   @override
   void initState() {
@@ -174,12 +169,7 @@ Future<void> showWeeklyPlannerDialog(
   BuildContext context,
   String scriptName,
 ) {
-  final controller = Get.isRegistered<WeeklyPlannerController>()
-      ? Get.find<WeeklyPlannerController>()
-      : Get.put<WeeklyPlannerController>(
-          WeeklyPlannerController(),
-          permanent: true,
-        );
+  final controller = Get.find<WeeklyPlannerController>();
   controller.filterDay.value = 0;
   controller.searchQuery.value = '';
   unawaited(controller.loadForConfig(scriptName, force: true));

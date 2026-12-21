@@ -508,15 +508,17 @@ class _StorageStatsContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: EdgeInsets.zero,
-      children: [
-        _StorageResourceGrid(
-          controller: controller,
-          day: day,
-          forcedColumns: forcedColumns,
-        ),
-      ],
+    return Scrollbar(
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          _StorageResourceGrid(
+            controller: controller,
+            day: day,
+            forcedColumns: forcedColumns,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -640,7 +642,10 @@ class _StorageResourceCard extends StatelessWidget {
       displayValue,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+      style: theme.textTheme.titleMedium?.copyWith(
+        fontWeight: FontWeight.w700,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
     );
     final currentDelta = delta;
     final deltaText = currentDelta == null

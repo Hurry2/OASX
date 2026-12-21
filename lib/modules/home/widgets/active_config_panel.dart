@@ -233,9 +233,7 @@ class ActiveConfigPanel extends StatelessWidget {
   }
 
   Future<void> _openStatsDialog(BuildContext context) {
-    final statsController = Get.isRegistered<HomeStatisticsController>()
-        ? Get.find<HomeStatisticsController>()
-        : Get.put<HomeStatisticsController>(HomeStatisticsController());
+    final statsController = Get.find<HomeStatisticsController>();
     statsController.setDialogVisible(true);
     return showDialog<void>(
       context: context,

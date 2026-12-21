@@ -807,6 +807,8 @@ class _SearchField extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return TextFormField(
       controller: controller,
+      autocorrect: false,
+      textInputAction: TextInputAction.search,
       style: compact ? Theme.of(context).textTheme.labelSmall : null,
       decoration: InputDecoration(
         prefixIcon: Icon(Icons.search_rounded, size: compact ? 14 : 20),
