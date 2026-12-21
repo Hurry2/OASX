@@ -94,16 +94,19 @@ class _WeeklyCountStripState extends State<WeeklyCountStrip> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      minimumSize: Size.zero,
+                  const SizedBox(width: 6),
+                  IconButton(
+                    tooltip: '周常排期详情',
+                    onPressed: () =>
+                        _openWeeklyPlannerDialog(context, selectedDay),
+                    iconSize: 16,
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 28,
+                      height: 28,
                     ),
-                    onPressed: () => _openWeeklyPlannerDialog(context, selectedDay),
-                    icon: const Icon(Icons.open_in_new_rounded, size: 15),
-                    label: const Text('详情'),
+                    padding: EdgeInsets.zero,
+                    icon: const Icon(Icons.open_in_new_rounded),
                   ),
                   if (widget.trailingAction != null) ...[
                     const SizedBox(width: 4),

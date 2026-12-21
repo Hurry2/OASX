@@ -2,8 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:oasx/modules/home/controllers/dashboard_controller.dart';
 import 'package:oasx/modules/weekly_planner/models/weekly_planner_models.dart';
 import 'package:oasx/modules/weekly_planner/weekly_planner_controller.dart';
+import 'package:oasx/translation/i18n_content.dart';
+import 'package:oasx/utils/app_snackbar.dart';
 
 /// Detail subpage for viewing and arranging weekly task schedules.
 class WeeklyPlannerView extends StatefulWidget {
@@ -383,14 +386,7 @@ class _WeeklyPlannerViewState extends State<WeeklyPlannerView> {
                         ),
                       ),
                     ),
-                    TextButton(
-                      onPressed: () => _controller.setTaskNextRunNow(task),
-                      child: const Text('设为立即'),
-                    ),
-                    TextButton(
-                      onPressed: () => _controller.clearTaskDays(task),
-                      child: const Text('清空周几'),
-                    ),
+                    _buildTaskActions(context, task, selected),
                   ],
                 ),
               ],
@@ -411,7 +407,7 @@ class _WeeklyPlannerViewState extends State<WeeklyPlannerView> {
               Expanded(child: dayChips),
               const SizedBox(width: 12),
               SizedBox(
-                width: 150,
+                width: 144,
                 child: Text(
                   task.nextRun,
                   style: TextStyle(
@@ -420,18 +416,106 @@ class _WeeklyPlannerViewState extends State<WeeklyPlannerView> {
                   ),
                 ),
               ),
-              TextButton(
-                onPressed: () => _controller.setTaskNextRunNow(task),
-                child: const Text('设为立即'),
-              ),
-              TextButton(
-                onPressed: () => _controller.clearTaskDays(task),
-                child: const Text('清空周几'),
-              ),
+              _buildTaskActions(context, task, selected),
             ],
           ),
         );
       },
+    );
+  }
+
+  Widget _buildTaskActions(
+    BuildContext context,
+    WeeklyPlannerTask task,
+    Set<int> selected,
+  ) {
+    final canClear = selected.isNotEmpty;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _buildActionIcon(
+          icon: Icons.flash_on_rounded,
+          tooltip: I18n.homeQuickRun.tr,
+          onPressed: () => _quickSchedule(task, true),
+        ),
+        _buildActionIcon(
+          icon: Icons.schedule_rounded,
+          tooltip: I18n.homeQuickWait.tr,
+          onPressed: () => _quickSchedule(task, false),
+        ),
+        _buildActionIcon(
+          icon: Icons.tune_rounded,
+          tooltip: I18n.homeOpenTaskParams.tr,
+          onPressed: () => _openTaskParams(context, task),
+        ),
+        _buildActionIcon(
+          icon: Icons.event_busy_rounded,
+          tooltip: '清空周几',
+          onPressed: canClear ? () => _controller.clearTaskDays(task) : null,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActionIcon({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback? onPressed,
+  }) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      iconSize: 18,
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+      icon: Icon(icon),
+    );
+  }
+
+  Future<void> _quickSchedule(WeeklyPlannerTask task, bool runNow) async {
+    final scriptName = _controller.activeScript.value.trim();
+    if (scriptName.isEmpty) return;
+    if (Get.isRegistered<HomeDashboardController>()) {
+      final dashboard = Get.find<HomeDashboardController>();
+      final ok = await dashboard.quickScheduleTask(
+        scriptName: scriptName,
+        taskName: task.task,
+        runNow: runNow,
+      );
+      if (ok) {
+        showAppSnackbar(
+          I18n.success.tr,
+          task.displayTitle,
+          type: AppNotificationType.success,
+        );
+        await _controller.loadForConfig(scriptName, force: true);
+      }
+      return;
+    }
+    if (runNow) {
+      await _controller.setTaskNextRunNow(task);
+    }
+  }
+
+  void _openTaskParams(BuildContext context, WeeklyPlannerTask task) {
+    final scriptName = _controller.activeScript.value.trim();
+    if (widget.embedded) {
+      Navigator.of(context).pop();
+    } else {
+      Get.back();
+    }
+    if (!Get.isRegistered<HomeDashboardController>()) {
+      return;
+    }
+    final dashboard = Get.find<HomeDashboardController>();
+    if (scriptName.isNotEmpty &&
+        dashboard.activeScriptName.value.trim() != scriptName) {
+      dashboard.setActiveScript(scriptName);
+    }
+    dashboard.openTaskParameters(
+      task.task,
+      source: HomeTaskParameterEntrySource.tasks,
     );
   }
 }
