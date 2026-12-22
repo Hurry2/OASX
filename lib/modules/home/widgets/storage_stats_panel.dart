@@ -86,30 +86,35 @@ class _StorageStatsPanelState extends State<StorageStatsPanel> {
     final textTheme = Theme.of(context).textTheme;
     return Card(
       child: Padding(
-        padding: EdgeInsets.all(isCompact ? 10 : _kStoragePanelPadding),
+        padding: isCompact
+            ? const EdgeInsets.fromLTRB(10, 10, 12, 10)
+            : const EdgeInsets.all(_kStoragePanelPadding),
         child: Obx(() {
           final day = controller.selectedDay;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (widget.headerTrailing != null) ...[
-                Row(
-                  children: [
-                    Icon(
-                      Icons.inventory_2_outlined,
-                      size: 16,
-                      color: scheme.primary,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      I18n.storageStatsTab.tr,
-                      style: textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
+                SizedBox(
+                  height: 28,
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.inventory_2_outlined,
+                        size: 16,
+                        color: scheme.primary,
                       ),
-                    ),
-                    const Spacer(),
-                    widget.headerTrailing!,
-                  ],
+                      const SizedBox(width: 6),
+                      Text(
+                        I18n.storageStatsTab.tr,
+                        style: textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const Spacer(),
+                      widget.headerTrailing!,
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 8),
               ],

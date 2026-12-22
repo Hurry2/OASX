@@ -21,16 +21,19 @@ class LogCenterToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(child: _leadingControls(context)),
-        const SizedBox(width: 8),
-        _trailingControls(),
-        if (trailing != null) ...[
-          const SizedBox(width: 2),
-          trailing!,
+    return SizedBox(
+      height: 28,
+      child: Row(
+        children: [
+          Expanded(child: _leadingControls(context)),
+          const SizedBox(width: 8),
+          _trailingControls(),
+          if (trailing != null) ...[
+            const SizedBox(width: 2),
+            trailing!,
+          ],
         ],
-      ],
+      ),
     );
   }
 
