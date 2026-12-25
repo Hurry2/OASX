@@ -80,13 +80,20 @@ class ScriptStatisticsBattleSummary {
   ScriptStatisticsBattleSummary({
     required this.count,
     required this.avgDurationSeconds,
+    this.winCount,
+    this.loseCount,
   });
 
   /// Builds the summary from server JSON.
   factory ScriptStatisticsBattleSummary.fromJson(Map<String, dynamic> json) {
+    final hasWin = json.containsKey('win_count') && json['win_count'] != null;
+    final hasLose =
+        json.containsKey('lose_count') && json['lose_count'] != null;
     return ScriptStatisticsBattleSummary(
       count: _readInt(json['count']),
       avgDurationSeconds: _readDouble(json['avg_duration_seconds']),
+      winCount: hasWin ? _readInt(json['win_count']) : null,
+      loseCount: hasLose ? _readInt(json['lose_count']) : null,
     );
   }
 
@@ -95,6 +102,15 @@ class ScriptStatisticsBattleSummary {
 
   /// Average battle duration in seconds.
   final double avgDurationSeconds;
+
+  /// Optional win count (populated for Duel and SixRealms).
+  final int? winCount;
+
+  /// Optional lose/give-up count (populated for Duel and SixRealms).
+  final int? loseCount;
+
+  /// Whether the backend provided win/loss breakdown for this summary.
+  bool get hasWinLoss => winCount != null && loseCount != null;
 }
 
 /// One run interval belonging to a task on one selected day.
@@ -158,6 +174,15 @@ class ScriptTaskRunRecord {
 
   /// Average battle duration exposed for chart and detail widgets.
   double get battleAvgDurationSeconds => battle?.avgDurationSeconds ?? 0;
+
+  /// Optional battle win count exposed for detail widgets.
+  int? get battleWinCount => battle?.winCount;
+
+  /// Optional battle lose count exposed for detail widgets.
+  int? get battleLoseCount => battle?.loseCount;
+
+  /// Whether this run includes battle win/loss breakdown.
+  bool get hasBattleWinLoss => battle?.hasWinLoss ?? false;
 
   /// Stable key used to restore a selected run after updates.
   String get selectionKey {

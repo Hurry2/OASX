@@ -26,12 +26,35 @@ class ScriptStatisticsDetailSection extends StatelessWidget {
         label: I18n.homeStatsNoTaskSelected.tr,
       );
     }
+    final winLossRuns = runs.where((run) => run.hasBattleWinLoss).toList();
+    final totalWins =
+        winLossRuns.fold<int>(0, (sum, run) => sum + (run.battleWinCount ?? 0));
+    final totalLosses =
+        winLossRuns.fold<int>(0, (sum, run) => sum + (run.battleLoseCount ?? 0));
+    final showHeaderSummary = runs.length > 1 && winLossRuns.isNotEmpty;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          '${I18n.homeStatsRunDetails.tr}: ${localizeStatisticsTaskName(taskName)}',
-          style: Theme.of(context).textTheme.titleMedium,
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '${I18n.homeStatsRunDetails.tr}: ${localizeStatisticsTaskName(taskName)}',
+                style: Theme.of(context).textTheme.titleMedium,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (showHeaderSummary) ...[
+              const SizedBox(width: 12),
+              _WinLossText(
+                wins: totalWins,
+                losses: totalLosses,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            ],
+          ],
         ),
         const SizedBox(height: 10),
         if (runs.isEmpty)
@@ -94,7 +117,6 @@ class _RunCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = statisticsTaskColor(taskName);
     final scheme = Theme.of(context).colorScheme;
-    final hasBattle = run.battleCount > 0;
     return Card(
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
@@ -134,16 +156,7 @@ class _RunCard extends StatelessWidget {
                         ),
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    hasBattle
-                        ? '${I18n.homeStatsBattleCount.tr}: ${run.battleCount}  ·  '
-                            '${I18n.homeStatsBattleAvgDuration.tr}: '
-                            '${formatStatisticsDuration(run.battleAvgDurationSeconds)}'
-                        : I18n.homeStatsNoBattle.tr,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                  ),
+                  _RunBattleSummary(run: run),
                 ],
               ),
             ),
@@ -152,10 +165,102 @@ class _RunCard extends StatelessWidget {
               formatStatisticsDuration(run.durationSeconds),
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _RunBattleSummary extends StatelessWidget {
+  const _RunBattleSummary({required this.run});
+
+  final ScriptTaskRunRecord run;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final baseStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
+          color: scheme.onSurfaceVariant,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        );
+    if (run.battleCount <= 0) {
+      return Text(I18n.homeStatsNoBattle.tr, style: baseStyle);
+    }
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final winColor = isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A);
+    final loseColor =
+        isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+    final avgText = formatStatisticsDuration(run.battleAvgDurationSeconds);
+
+    if (!run.hasBattleWinLoss) {
+      return Text(
+        '${I18n.homeStatsBattleCount.tr}: ${run.battleCount}  ·  '
+        '${I18n.homeStatsBattleAvgDuration.tr}: $avgText',
+        style: baseStyle,
+      );
+    }
+
+    return Text.rich(
+      TextSpan(
+        style: baseStyle,
+        children: [
+          TextSpan(text: '${I18n.homeStatsBattleCount.tr}: ${run.battleCount}'),
+          const TextSpan(text: '  ·  '),
+          TextSpan(
+            text: '胜 ${run.battleWinCount ?? 0}',
+            style: TextStyle(color: winColor, fontWeight: FontWeight.w600),
+          ),
+          const TextSpan(text: ' / '),
+          TextSpan(
+            text: '负 ${run.battleLoseCount ?? 0}',
+            style: TextStyle(color: loseColor, fontWeight: FontWeight.w600),
+          ),
+          const TextSpan(text: '  ·  '),
+          TextSpan(text: '${I18n.homeStatsBattleAvgDuration.tr}: $avgText'),
+        ],
+      ),
+    );
+  }
+}
+
+class _WinLossText extends StatelessWidget {
+  const _WinLossText({
+    required this.wins,
+    required this.losses,
+    required this.style,
+  });
+
+  final int wins;
+  final int losses;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final winColor = isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A);
+    final loseColor =
+        isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+    return Text.rich(
+      TextSpan(
+        style: style?.copyWith(
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+        children: [
+          TextSpan(
+            text: '胜 $wins',
+            style: TextStyle(color: winColor, fontWeight: FontWeight.w600),
+          ),
+          const TextSpan(text: ' / '),
+          TextSpan(
+            text: '负 $losses',
+            style: TextStyle(color: loseColor, fontWeight: FontWeight.w600),
+          ),
+        ],
       ),
     );
   }
