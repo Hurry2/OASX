@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:oasx/modules/home/models/script_statistics_models.dart';
+import 'package:oasx/translation/i18n_content.dart';
 
 /// Formats seconds into a readable duration label.
 String formatStatisticsDuration(double seconds) {
@@ -87,6 +88,24 @@ String formatStatisticsMetricByType(
     value,
     duration: statisticsMetricUsesDuration(metric),
   );
+}
+
+/// Formats a placement rank label (e.g. `第1名` / `#1`).
+String formatStatisticsRank(int rank) {
+  return I18n.homeStatsRankLabel.trParams({'rank': '$rank'});
+}
+
+/// Formats a placement rank histogram into a compact summary string.
+String formatStatisticsRankCounts(Map<int, int> rankCounts) {
+  if (rankCounts.isEmpty) {
+    return '';
+  }
+  final sortedEntries = rankCounts.entries.toList()
+    ..sort((left, right) => left.key.compareTo(right.key));
+  return sortedEntries
+      .where((entry) => entry.key > 0 && entry.value > 0)
+      .map((entry) => '${formatStatisticsRank(entry.key)}×${entry.value}')
+      .join(' · ');
 }
 
 /// Formats a selected run range for the detail header.

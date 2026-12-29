@@ -343,14 +343,39 @@ class _HistoryBarRow extends StatelessWidget {
 
   /// Builds tooltip lines without repeating the task name.
   String _tooltipText() {
-    return '${I18n.homeStatsTaskTotalDuration.tr}: '
-        '${formatStatisticsDuration(entry.value.totalDurationSeconds)}\n'
-        '${I18n.homeStatsRunCount.tr}: ${entry.value.runCount}\n'
-        '${I18n.homeStatsBattleCount.tr}: ${entry.value.battleCount}\n'
+    final stats = entry.value;
+    final lines = <String>[
+      '${I18n.homeStatsTaskTotalDuration.tr}: '
+          '${formatStatisticsDuration(stats.totalDurationSeconds)}',
+      '${I18n.homeStatsRunCount.tr}: ${stats.runCount}',
+    ];
+    if (stats.battleCount > 0) {
+      lines.add('${I18n.homeStatsBattleCount.tr}: ${stats.battleCount}');
+      if (stats.hasBattleWinLoss) {
+        final winText = I18n.homeStatsWinCount.trParams({
+          'n': '${stats.battleWinCount ?? 0}',
+        });
+        final loseText = I18n.homeStatsLoseCount.trParams({
+          'n': '${stats.battleLoseCount ?? 0}',
+        });
+        lines.add('$winText / $loseText');
+      }
+      if (stats.hasBattleRankCounts) {
+        lines.add(
+          '${I18n.homeStatsRankSummary.tr}: '
+          '${formatStatisticsRankCounts(stats.battleRankCounts)}',
+        );
+      }
+      lines.add(
         '${I18n.homeStatsBattleAvgDuration.tr}: '
-        '${formatStatisticsDuration(entry.value.battleAvgDurationSeconds)}\n'
-        '${I18n.homeStatsAvgRunDuration.tr}: '
-        '${formatStatisticsDuration(entry.value.avgRunDurationSeconds)}';
+        '${formatStatisticsDuration(stats.battleAvgDurationSeconds)}',
+      );
+    }
+    lines.add(
+      '${I18n.homeStatsAvgRunDuration.tr}: '
+      '${formatStatisticsDuration(stats.avgRunDurationSeconds)}',
+    );
+    return lines.join('\n');
   }
 }
 

@@ -16,13 +16,26 @@ const _kStatisticsDateDropdownMinWidth = 96.0;
 const _kStatisticsDateMenuMaxVisibleItems = 4;
 
 /// Main statistics tab content for the active script.
-class ScriptStatisticsPanel extends StatelessWidget {
+class ScriptStatisticsPanel extends StatefulWidget {
   /// Creates the statistics panel.
   const ScriptStatisticsPanel({super.key});
+
+  @override
+  State<ScriptStatisticsPanel> createState() => _ScriptStatisticsPanelState();
+}
+
+class _ScriptStatisticsPanelState extends State<ScriptStatisticsPanel> {
+  final ScrollController _scrollController = ScrollController();
 
   /// Controller that owns statistics state.
   HomeStatisticsController get controller =>
       Get.find<HomeStatisticsController>();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,28 +52,37 @@ class ScriptStatisticsPanel extends StatelessWidget {
       }
       final entries = controller.historyTaskEntries;
       final detailRuns = controller.selectedHistoryDetailRuns;
+      final selectedTaskStats = controller.selectedTaskStatistics;
       final canSortByTime = controller.canSortByTime;
-      return ListView(
-        padding: const EdgeInsets.fromLTRB(
-          _kStatisticsPanelHorizontalPadding,
-          _kStatisticsPanelSectionSpacing,
-          _kStatisticsPanelHorizontalPadding,
-          _kStatisticsPanelSectionSpacing,
+      final bottomPadding = MediaQuery.viewPaddingOf(context).bottom;
+      return Scrollbar(
+        controller: _scrollController,
+        child: ListView(
+          controller: _scrollController,
+          padding: EdgeInsets.fromLTRB(
+            _kStatisticsPanelHorizontalPadding,
+            _kStatisticsPanelSectionSpacing,
+            _kStatisticsPanelHorizontalPadding,
+            bottomPadding > _kStatisticsPanelSectionSpacing
+                ? bottomPadding
+                : _kStatisticsPanelSectionSpacing,
+          ),
+          children: [
+            _HeaderSection(
+              statistics: statistics,
+              availableDateKeys: availableDates,
+              controller: controller,
+              canSortByTime: canSortByTime,
+            ),
+            const SizedBox(height: _kStatisticsPanelSectionSpacing),
+            _ChartCard(
+              controller: controller,
+              entries: entries,
+              detailRuns: detailRuns,
+              selectedTaskStats: selectedTaskStats,
+            ),
+          ],
         ),
-        children: [
-          _HeaderSection(
-            statistics: statistics,
-            availableDateKeys: availableDates,
-            controller: controller,
-            canSortByTime: canSortByTime,
-          ),
-          const SizedBox(height: _kStatisticsPanelSectionSpacing),
-          _ChartCard(
-            controller: controller,
-            entries: entries,
-            detailRuns: detailRuns,
-          ),
-        ],
       );
     });
   }
@@ -183,18 +205,35 @@ class _HeaderTopRow extends StatelessWidget {
         ),
         const SizedBox(width: _kStatisticsSummarySpacing),
         Text(
-          // Sum of the task durations, not the log's wall-clock span: the bars
-          // below must add up to this number.
-          formatStatisticsDuration(statistics.totalTaskDurationSeconds),
+          _summaryText(),
           textAlign: TextAlign.end,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
         ),
       ],
     );
+  }
+
+  String _summaryText() {
+    return switch (controller.historyMetric.value) {
+      ScriptStatisticsChartMetric.runCount => I18n.homeStatsUnitRuns.trParams({
+          'n': '${statistics.filteredTaskRunCount}',
+        }),
+      ScriptStatisticsChartMetric.battleCount =>
+        I18n.homeStatsUnitBattles.trParams({
+          'n': '${statistics.filteredBattleCount}',
+        }),
+      ScriptStatisticsChartMetric.totalDuration ||
+      ScriptStatisticsChartMetric.battleAvgDuration ||
+      ScriptStatisticsChartMetric.avgRunDuration =>
+        // Sum of the task durations, not the log's wall-clock span: the bars
+        // below must add up to this number.
+        formatStatisticsDuration(statistics.totalTaskDurationSeconds),
+    };
   }
 }
 
@@ -327,11 +366,13 @@ class _ChartCard extends StatelessWidget {
     required this.controller,
     required this.entries,
     required this.detailRuns,
+    required this.selectedTaskStats,
   });
 
   final HomeStatisticsController controller;
   final List<MapEntry<String, ScriptTaskStatistics>> entries;
   final List<ScriptTaskRunRecord> detailRuns;
+  final ScriptTaskStatistics? selectedTaskStats;
 
   @override
   Widget build(BuildContext context) {
@@ -374,6 +415,7 @@ class _ChartCard extends StatelessWidget {
               ScriptStatisticsDetailSection(
                 taskName: controller.selectedTaskName.value,
                 runs: detailRuns,
+                taskStatistics: selectedTaskStats,
               ),
             ],
           ),

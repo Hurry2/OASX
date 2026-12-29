@@ -101,8 +101,12 @@ class _StatisticsPieCardState extends State<StatisticsPieCard> {
             _PieMetricMode.duration => formatStatisticsDuration(
               totalTaskDurationSeconds,
             ),
-            _PieMetricMode.runs => '$totalRuns 次',
-            _PieMetricMode.battles => '$totalBattles 场',
+            _PieMetricMode.runs => I18n.homeStatsUnitRuns.trParams({
+              'n': '$totalRuns',
+            }),
+            _PieMetricMode.battles => I18n.homeStatsUnitBattles.trParams({
+              'n': '$totalBattles',
+            }),
           };
     return Row(
       children: [
@@ -147,7 +151,7 @@ class _StatisticsPieCardState extends State<StatisticsPieCard> {
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
           child: Text(
-            '详情',
+            I18n.homeStatsPieDetail.tr,
             style: textTheme.labelSmall?.copyWith(color: scheme.primary),
           ),
         ),
@@ -285,8 +289,12 @@ class _StatisticsPieCardState extends State<StatisticsPieCard> {
       }
       final formattedValue = switch (_metricMode) {
         _PieMetricMode.duration => formatStatisticsDuration(value),
-        _PieMetricMode.runs => '${value.toInt()}次',
-        _PieMetricMode.battles => '${value.toInt()}场',
+        _PieMetricMode.runs => I18n.homeStatsUnitRuns.trParams({
+          'n': '${value.toInt()}',
+        }),
+        _PieMetricMode.battles => I18n.homeStatsUnitBattles.trParams({
+          'n': '${value.toInt()}',
+        }),
       };
       items.add(
         _PieSlice(
@@ -320,12 +328,16 @@ class _StatisticsPieCardState extends State<StatisticsPieCard> {
           .fold<double>(0, (sum, item) => sum + item.value);
       final restFormatted = switch (_metricMode) {
         _PieMetricMode.duration => formatStatisticsDuration(restValue),
-        _PieMetricMode.runs => '${restValue.toInt()}次',
-        _PieMetricMode.battles => '${restValue.toInt()}场',
+        _PieMetricMode.runs => I18n.homeStatsUnitRuns.trParams({
+          'n': '${restValue.toInt()}',
+        }),
+        _PieMetricMode.battles => I18n.homeStatsUnitBattles.trParams({
+          'n': '${restValue.toInt()}',
+        }),
       };
       result.add(
         _PieSlice(
-          label: '其他',
+          label: I18n.homeStatsPieOther.tr,
           value: restValue,
           formattedValue: restFormatted,
           color: _palette.last,
@@ -355,17 +367,17 @@ class _MetricSwitch extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           _MetricPill(
-            label: '时间',
+            label: I18n.homeStatsPieMetricDuration.tr,
             selected: mode == _PieMetricMode.duration,
             onTap: () => onChanged(_PieMetricMode.duration),
           ),
           _MetricPill(
-            label: '次数',
+            label: I18n.homeStatsPieMetricRuns.tr,
             selected: mode == _PieMetricMode.runs,
             onTap: () => onChanged(_PieMetricMode.runs),
           ),
           _MetricPill(
-            label: '战斗',
+            label: I18n.homeStatsPieMetricBattles.tr,
             selected: mode == _PieMetricMode.battles,
             onTap: () => onChanged(_PieMetricMode.battles),
           ),

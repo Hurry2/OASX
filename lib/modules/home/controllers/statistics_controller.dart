@@ -82,6 +82,10 @@ class HomeStatisticsController extends GetxController {
   /// Sequence used to show chart metric loading transitions.
   int _historyMetricRequestId = 0;
 
+  /// Monotonic counter bumped whenever `statistics` changes, ensuring chart
+  /// derived caches never stay stale across SSE updates.
+  int _statisticsRevision = 0;
+
   /// Cache key for sorted chart entries.
   String _taskEntriesCacheKey = '';
 
@@ -138,7 +142,11 @@ class HomeStatisticsController extends GetxController {
     final sortField = historySortField.value;
     final descending = historySortDescending.value;
     final cacheKey =
-        '${currentStatistics.dateKey}|${currentStatistics.totalRuntimeSeconds}|${metric.name}|${sortField.name}|$descending';
+        '$_statisticsRevision|${currentStatistics.dateKey}|'
+        '${currentStatistics.totalRuntimeSeconds}|'
+        '${currentStatistics.totalTaskRunCount}|'
+        '${currentStatistics.totalBattleCount}|'
+        '${metric.name}|${sortField.name}|$descending';
     if (_taskEntriesCacheKey == cacheKey) {
       return _taskEntriesCache;
     }
@@ -170,6 +178,16 @@ class HomeStatisticsController extends GetxController {
     _taskEntriesCache =
         List<MapEntry<String, ScriptTaskStatistics>>.unmodifiable(entries);
     return _taskEntriesCache;
+  }
+
+  /// Task aggregate for the currently focused task.
+  ScriptTaskStatistics? get selectedTaskStatistics {
+    final currentStatistics = statistics.value;
+    final taskName = selectedTaskName.value.trim();
+    if (currentStatistics == null || taskName.isEmpty) {
+      return null;
+    }
+    return currentStatistics.tasks[taskName];
   }
 
   /// Run details for the focused task, sorted from newest to oldest.
@@ -286,7 +304,7 @@ class HomeStatisticsController extends GetxController {
       _clearDerivedCaches();
       availableDateKeys.assignAll(cached.dateKeys);
       selectedDateKey.value = cached.selectedDateKey;
-      statistics.value = cached.statistics;
+      _setStatistics(cached.statistics);
       datesLoading.value = false;
       statisticsLoading.value = false;
       lastErrorMessage.value = '';
@@ -319,7 +337,7 @@ class HomeStatisticsController extends GetxController {
       datesLoading.value = false;
       if (availableDateKeys.isEmpty) {
         selectedDateKey.value = '';
-        statistics.value = null;
+        _setStatistics(null);
         _saveCurrentBinding(scriptName);
         return;
       }
@@ -332,7 +350,7 @@ class HomeStatisticsController extends GetxController {
       datesLoading.value = false;
       availableDateKeys.clear();
       selectedDateKey.value = '';
-      statistics.value = null;
+      _setStatistics(null);
       lastErrorMessage.value = error.toString();
     }
   }
@@ -365,7 +383,7 @@ class HomeStatisticsController extends GetxController {
       availableDateKeys.assignAll(dateList.dates);
       if (availableDateKeys.isEmpty) {
         selectedDateKey.value = '';
-        statistics.value = null;
+        _setStatistics(null);
         _saveCurrentBinding(scriptName);
         return;
       }
@@ -415,7 +433,7 @@ class HomeStatisticsController extends GetxController {
         return;
       }
       statisticsLoading.value = false;
-      statistics.value = day;
+      _setStatistics(day);
       connectionState.value =
           isStatisticsDateToday(dateKey) && PlatformUtils.isWeb
               ? ScriptStatisticsConnectionState.connected
@@ -428,7 +446,7 @@ class HomeStatisticsController extends GetxController {
       }
       statisticsLoading.value = false;
       if (!silent) {
-        statistics.value = null;
+        _setStatistics(null);
         connectionState.value =
             isStatisticsDateToday(dateKey) && PlatformUtils.isWeb
                 ? ScriptStatisticsConnectionState.error
@@ -479,7 +497,7 @@ class HomeStatisticsController extends GetxController {
     connectionState.value = ScriptStatisticsConnectionState.idle;
     lastErrorMessage.value = '';
     availableDateKeys.clear();
-    statistics.value = null;
+    _setStatistics(null);
     latestUpdatedTaskName.value = '';
     latestUpdatedTaskPulse.value = 0;
     historySortField.value = ScriptStatisticsChartSortField.data;
@@ -495,7 +513,7 @@ class HomeStatisticsController extends GetxController {
   /// Resets derived state for a new bound script.
   void _resetDerivedState() {
     availableDateKeys.clear();
-    statistics.value = null;
+    _setStatistics(null);
     selectedDateKey.value = '';
     selectedTaskName.value = '';
     latestUpdatedTaskName.value = '';
@@ -508,7 +526,7 @@ class HomeStatisticsController extends GetxController {
 
   /// Resets selected-date data before a reload starts.
   void _resetSelectedDateState() {
-    statistics.value = null;
+    _setStatistics(null);
     selectedTaskName.value = '';
     latestUpdatedTaskName.value = '';
     latestUpdatedTaskPulse.value = 0;
@@ -566,7 +584,7 @@ class HomeStatisticsController extends GetxController {
           if (_streamService != streamService || _streamDateKey != dateKey) {
             return;
           }
-          statistics.value = day;
+          _setStatistics(day);
           latestUpdatedTaskName.value = '';
           _clearDerivedCaches();
           _syncSelections();
@@ -584,7 +602,7 @@ class HomeStatisticsController extends GetxController {
               currentStatistics.dateKey != dateKey) {
             return;
           }
-          statistics.value = currentStatistics.applyUpdate(update);
+          _setStatistics(currentStatistics.applyUpdate(update));
           _markUpdatedTask(update.changedTasks);
           _clearDerivedCaches();
           _syncSelections();
@@ -648,10 +666,20 @@ class HomeStatisticsController extends GetxController {
     latestUpdatedTaskPulse.value++;
   }
 
+  /// Updates `statistics` and bumps the derived cache revision.
+  void _setStatistics(ScriptStatisticsDay? value) {
+    _statisticsRevision++;
+    statistics.value = value;
+  }
+
+  /// Whether statistics UI is visible either inline or in a standalone dialog.
+  bool get _isStatsSurfaceVisible =>
+      dashboardController.isStatsVisibleInCurrentLayout || _dialogVisible;
+
   /// Returns whether one bootstrap run is still active.
   bool _isBindingActive(int revision, String scriptName) {
     return revision == _bindingRevision &&
-        dashboardController.isStatsVisibleInCurrentLayout &&
+        _isStatsSurfaceVisible &&
         _boundScriptName == scriptName &&
         dashboardController.activeScriptName.value.trim() == scriptName;
   }
@@ -663,7 +691,7 @@ class HomeStatisticsController extends GetxController {
     String dateKey,
   ) {
     return revision == _statsRevision &&
-        dashboardController.isStatsVisibleInCurrentLayout &&
+        _isStatsSurfaceVisible &&
         _boundScriptName == scriptName &&
         selectedDateKey.value == dateKey;
   }

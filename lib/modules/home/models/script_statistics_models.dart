@@ -74,6 +74,54 @@ class ScriptStatisticsDateList {
   final List<String> dates;
 }
 
+/// One per-match battle record (populated for DraftDuel matches and Chess games).
+class ScriptStatisticsBattleRecord {
+  /// Creates a per-match battle record.
+  const ScriptStatisticsBattleRecord({
+    this.durationSeconds,
+    this.winCount,
+    this.loseCount,
+    this.rank,
+  });
+
+  /// Builds a battle record from server JSON.
+  factory ScriptStatisticsBattleRecord.fromJson(Map<String, dynamic> json) {
+    final hasDuration =
+        json.containsKey('duration_seconds') &&
+        json['duration_seconds'] != null;
+    final hasWin = json.containsKey('win_count') && json['win_count'] != null;
+    final hasLose =
+        json.containsKey('lose_count') && json['lose_count'] != null;
+    final hasRank = json.containsKey('rank') && json['rank'] != null;
+    return ScriptStatisticsBattleRecord(
+      durationSeconds: hasDuration
+          ? _readDouble(json['duration_seconds'])
+          : null,
+      winCount: hasWin ? _readInt(json['win_count']) : null,
+      loseCount: hasLose ? _readInt(json['lose_count']) : null,
+      rank: hasRank ? _readInt(json['rank']) : null,
+    );
+  }
+
+  /// Optional duration of this match/game in seconds.
+  final double? durationSeconds;
+
+  /// Optional win count within this match (DraftDuel).
+  final int? winCount;
+
+  /// Optional lose count within this match (DraftDuel).
+  final int? loseCount;
+
+  /// Optional final placement rank (Chess, 1..8).
+  final int? rank;
+
+  /// Whether this record carries a win/loss pair.
+  bool get hasWinLoss => winCount != null && loseCount != null;
+
+  /// Whether this record carries a valid placement rank.
+  bool get hasRank => rank != null && rank! > 0;
+}
+
 /// Battle summary nested under task and run payloads.
 class ScriptStatisticsBattleSummary {
   /// Creates a battle summary.
@@ -82,6 +130,8 @@ class ScriptStatisticsBattleSummary {
     required this.avgDurationSeconds,
     this.winCount,
     this.loseCount,
+    this.rankCounts = const <int, int>{},
+    this.records = const <ScriptStatisticsBattleRecord>[],
   });
 
   /// Builds the summary from server JSON.
@@ -94,23 +144,43 @@ class ScriptStatisticsBattleSummary {
       avgDurationSeconds: _readDouble(json['avg_duration_seconds']),
       winCount: hasWin ? _readInt(json['win_count']) : null,
       loseCount: hasLose ? _readInt(json['lose_count']) : null,
+      rankCounts: _readRankCounts(json['rank_counts']),
+      records: _readBattleRecords(json['records']),
     );
   }
 
-  /// Battle count.
+  /// Battle or match count.
   final int count;
 
   /// Average battle duration in seconds.
   final double avgDurationSeconds;
 
-  /// Optional win count (populated for Duel and SixRealms).
+  /// Optional win count (Duel, SixRealms, RealmRaid, DemonEncounter, DraftDuel).
   final int? winCount;
 
-  /// Optional lose/give-up count (populated for Duel and SixRealms).
+  /// Optional lose/give-up count.
   final int? loseCount;
+
+  /// Optional placement rank histogram (Chess), sorted ascending by rank.
+  final Map<int, int> rankCounts;
+
+  /// Optional per-match detail records (DraftDuel, Chess).
+  final List<ScriptStatisticsBattleRecord> records;
 
   /// Whether the backend provided win/loss breakdown for this summary.
   bool get hasWinLoss => winCount != null && loseCount != null;
+
+  /// Whether this summary includes placement rank counts.
+  bool get hasRankCounts => rankCounts.isNotEmpty;
+
+  /// Whether this summary includes per-match records.
+  bool get hasRecords => records.isNotEmpty;
+
+  /// Whether any per-match record includes win/loss breakdown.
+  bool get hasRecordWinLoss => records.any((record) => record.hasWinLoss);
+
+  /// Whether any per-match record includes placement rank.
+  bool get hasRecordRanks => records.any((record) => record.hasRank);
 }
 
 /// One run interval belonging to a task on one selected day.
@@ -184,9 +254,23 @@ class ScriptTaskRunRecord {
   /// Whether this run includes battle win/loss breakdown.
   bool get hasBattleWinLoss => battle?.hasWinLoss ?? false;
 
+  /// Per-match battle records for this run (DraftDuel / Chess).
+  List<ScriptStatisticsBattleRecord> get battleRecords =>
+      battle?.records ?? const <ScriptStatisticsBattleRecord>[];
+
+  /// Placement rank distribution for this run (Chess).
+  Map<int, int> get battleRankCounts => battle?.rankCounts ?? const <int, int>{};
+
+  /// Whether this run includes per-match battle records.
+  bool get hasBattleRecords => battle?.hasRecords ?? false;
+
+  /// Whether this run includes placement rank counts.
+  bool get hasBattleRankCounts => battle?.hasRankCounts ?? false;
+
   /// Stable key used to restore a selected run after updates.
   String get selectionKey {
-    return '$startTimeText|$endTimeText|$durationSeconds|$battleCount';
+    return '$startTimeText|$endTimeText|$durationSeconds|$battleCount|'
+        '${battleWinCount ?? ""}|${battleLoseCount ?? ""}|${battleRecords.length}';
   }
 
   /// Whether the run contains a valid start and end time.
@@ -277,6 +361,21 @@ class ScriptTaskStatistics {
   /// Average battle duration exposed for chart filtering.
   double get battleAvgDurationSeconds => battle?.avgDurationSeconds ?? 0;
 
+  /// Optional task-level battle win count.
+  int? get battleWinCount => battle?.winCount;
+
+  /// Optional task-level battle lose count.
+  int? get battleLoseCount => battle?.loseCount;
+
+  /// Whether this task includes battle win/loss breakdown.
+  bool get hasBattleWinLoss => battle?.hasWinLoss ?? false;
+
+  /// Optional task-level placement rank histogram (Chess).
+  Map<int, int> get battleRankCounts => battle?.rankCounts ?? const <int, int>{};
+
+  /// Whether this task includes placement rank counts.
+  bool get hasBattleRankCounts => battle?.hasRankCounts ?? false;
+
   /// Average task runtime derived from total duration and run count.
   double get avgRunDurationSeconds {
     if (runCount <= 0) {
@@ -363,8 +462,33 @@ class ScriptStatisticsDay {
     return total;
   }
 
-  /// Total distinct task count shown in the summary.
-  int get taskCount => tasks.length;
+  /// Total distinct game-task count shown in the summary.
+  int get taskCount =>
+      tasks.keys.where((taskKey) => isStatisticsTaskKey(taskKey)).length;
+
+  /// Total run count across real game tasks.
+  int get filteredTaskRunCount {
+    var total = 0;
+    for (final entry in tasks.entries) {
+      if (!isStatisticsTaskKey(entry.key)) {
+        continue;
+      }
+      total += entry.value.runCount;
+    }
+    return total;
+  }
+
+  /// Total battle/match count across real game tasks.
+  int get filteredBattleCount {
+    var total = 0;
+    for (final entry in tasks.entries) {
+      if (!isStatisticsTaskKey(entry.key)) {
+        continue;
+      }
+      total += entry.value.battleCount;
+    }
+    return total;
+  }
 
   /// Flattened run entries with their task names.
   List<MapEntry<String, ScriptTaskRunRecord>> get runEntries {
@@ -569,6 +693,46 @@ Map<String, ScriptTaskStatistics> _readTasks(dynamic value) {
     }
   }
   return tasks;
+}
+
+/// Reads sorted placement rank counts from the payload.
+Map<int, int> _readRankCounts(dynamic value) {
+  if (value is! Map) {
+    return const <int, int>{};
+  }
+  final parsed = <int, int>{};
+  for (final entry in value.entries) {
+    final rank = _readInt(entry.key);
+    final count = _readInt(entry.value);
+    if (rank > 0 && count > 0) {
+      parsed[rank] = (parsed[rank] ?? 0) + count;
+    }
+  }
+  if (parsed.isEmpty) {
+    return const <int, int>{};
+  }
+  final sortedKeys = parsed.keys.toList()..sort();
+  return Map<int, int>.unmodifiable({
+    for (final key in sortedKeys) key: parsed[key]!,
+  });
+}
+
+/// Reads per-match battle records from the payload.
+List<ScriptStatisticsBattleRecord> _readBattleRecords(dynamic value) {
+  if (value is! List) {
+    return const <ScriptStatisticsBattleRecord>[];
+  }
+  final records = <ScriptStatisticsBattleRecord>[];
+  for (final item in value) {
+    if (item is Map) {
+      records.add(
+        ScriptStatisticsBattleRecord.fromJson(
+          item.map((key, val) => MapEntry(key.toString(), val)),
+        ),
+      );
+    }
+  }
+  return List<ScriptStatisticsBattleRecord>.unmodifiable(records);
 }
 
 /// Reads a string value safely.
