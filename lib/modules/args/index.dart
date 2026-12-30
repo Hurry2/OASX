@@ -27,6 +27,7 @@ part 'widgets/group_view.dart';
 part 'widgets/date_time_picker.dart';
 part 'widgets/time_delta_picker.dart';
 part 'widgets/time_picker.dart';
+part 'widgets/ordered_multi_select_picker.dart';
 part 'widgets/argument_view.dart';
 part 'widgets/argument_view_actions.dart';
 part 'controllers/args_controller.dart';
@@ -404,9 +405,35 @@ class _ArgsState extends State<Args> {
     final controller = Get.find<ArgsController>();
     final setArgument = widget.setArgumentOverride ?? controller.setArgument;
     final groupsModel = controller.groupsData.value[groupName]!;
+    final members = groupsModel.members.cast<ArgumentModel>();
+    final linkedCountsByIndex = <int, Map<String, ArgumentModel>>{};
+    final hiddenMemberTitles = <String>{};
+    for (var i = 0; i < members.length; i++) {
+      final options = resolveOrderedMultiSelectOptions(
+        model: members[i],
+        groupName: groupName,
+        taskName: widget.taskName,
+      );
+      if (options == null) {
+        continue;
+      }
+      final bindings = resolveOrderedCountBindings(
+        members: members,
+        options: options,
+      );
+      if (bindings.isNotEmpty) {
+        linkedCountsByIndex[i] = bindings;
+        for (final bound in bindings.values) {
+          hiddenMemberTitles.add(bound.title);
+        }
+      }
+    }
     final result = <Widget>[const Divider()];
-    for (int i = 0; i < groupsModel.members.length; i++) {
-      final member = groupsModel.members[i] as ArgumentModel;
+    for (int i = 0; i < members.length; i++) {
+      final member = members[i];
+      if (hiddenMemberTitles.contains(member.title)) {
+        continue;
+      }
       result.add(
         ArgumentView(
           key: ValueKey<String>(
@@ -417,6 +444,8 @@ class _ArgsState extends State<Args> {
           setArgument: setArgument,
           getGroupName: groupsModel.getGroupName,
           lockImmediateScheduling: widget.lockImmediateScheduling,
+          linkedCountMembers:
+              linkedCountsByIndex[i] ?? const <String, ArgumentModel>{},
           index: i,
         ),
       );

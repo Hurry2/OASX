@@ -14,6 +14,35 @@ extension _ArgumentViewActions on _ArgumentViewState {
     _applyValue(value ?? '', 'string');
   }
 
+  void onOrderedMultiSelectChanged(String value) {
+    _applyValue(value, 'string', useSetState: true);
+  }
+
+  void onLinkedCountChanged(ArgumentModel countModel, String value) {
+    if (_isProtectedImmediateScheduleField) {
+      return;
+    }
+    countModel.value = value;
+    if (_isDraftMode) {
+      _argsController.stageArgumentChange(
+        widget.getGroupName(),
+        countModel.title,
+        value,
+        countModel.type,
+      );
+      return;
+    }
+    widget.setArgument(
+      widget.scriptName,
+      widget.taskName,
+      widget.getGroupName(),
+      countModel.title,
+      countModel.type,
+      value,
+    );
+    showSnakbar(value);
+  }
+
   void onNumberChanged(String? value) {
     _applyValue(value ?? '', 'number');
   }

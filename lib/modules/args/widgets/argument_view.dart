@@ -6,6 +6,7 @@ class ArgumentView extends StatefulWidget {
     required this.getGroupName,
     required this.index,
     this.lockImmediateScheduling = false,
+    this.linkedCountMembers = const <String, ArgumentModel>{},
     Key? key,
     this.scriptName,
     this.taskName,
@@ -15,6 +16,7 @@ class ArgumentView extends StatefulWidget {
   final String Function() getGroupName;
   final int index;
   final bool lockImmediateScheduling;
+  final Map<String, ArgumentModel> linkedCountMembers;
   final String? scriptName;
   final String? taskName;
 
@@ -64,8 +66,19 @@ class _ArgumentViewState extends State<ArgumentView> {
     return Obx(() {
       landscape = MediaQuery.of(context).orientation == Orientation.landscape;
       _syncTextController();
-      final title = _title();
-      final form = _buildFormSection();
+      final orderedOptions = resolveOrderedMultiSelectOptions(
+        model: model,
+        groupName: widget.getGroupName(),
+        taskName: widget.taskName,
+      );
+      final title = _title(orderedOptions: orderedOptions);
+      final form = _buildFormSection(orderedOptions: orderedOptions);
+      if (orderedOptions != null) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [title, const SizedBox(height: 8), form],
+        ).padding(bottom: 10, top: 2);
+      }
       if (landscape) {
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,24 +96,35 @@ class _ArgumentViewState extends State<ArgumentView> {
     });
   }
 
-  Widget _title() {
+  Widget _title({List<OrderedSelectOption>? orderedOptions}) {
+    final hasLinkedCounts =
+        orderedOptions != null && widget.linkedCountMembers.isNotEmpty;
+    final displayTitle =
+        hasLinkedCounts ? '运行顺序与次数' : model.title.tr;
+    final displayDescription = orderedOptions != null
+        ? (hasLinkedCounts
+            ? '勾选启用并拖动调整执行顺序，右侧填写各模式次数限制'
+            : '勾选启用并拖动调整执行顺序')
+        : (model.description ?? '');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SelectableText(
-          model.title.tr,
-          style: Theme.of(context).textTheme.bodyMedium,
+          displayTitle,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontWeight: orderedOptions != null ? FontWeight.w600 : null,
+              ),
         ),
-        if (model.description != null && model.description!.isNotEmpty)
+        if (displayDescription.isNotEmpty)
           SelectableText(
-            model.description!.tr,
+            orderedOptions != null ? displayDescription : displayDescription.tr,
             style: Theme.of(context).textTheme.bodySmall,
           ).padding(top: 4),
       ],
     );
   }
 
-  Widget _buildFormSection() {
+  Widget _buildFormSection({List<OrderedSelectOption>? orderedOptions}) {
     final errorText =
         _argsController.fieldError(widget.getGroupName(), model.title);
     final isLocked = _isProtectedImmediateScheduleField;
@@ -109,7 +133,19 @@ class _ArgumentViewState extends State<ArgumentView> {
           value: model.value,
           onChanged: isLocked ? null : onCheckboxChanged,
         ).alignment(Alignment.centerLeft),
-      'string' => _buildTextField(errorText: errorText, enabled: !isLocked),
+      'string' => orderedOptions != null
+          ? _buildPicker(
+              OrderedMultiSelectPicker(
+                options: orderedOptions,
+                value: model.value?.toString() ?? '',
+                enabled: !isLocked,
+                countBindings: _buildCountBindings(isLocked: isLocked),
+                onChanged: onOrderedMultiSelectChanged,
+              ),
+              errorText,
+              enabled: !isLocked,
+            )
+          : _buildTextField(errorText: errorText, enabled: !isLocked),
       'multi_line' => _buildTextField(
           errorText: errorText,
           maxLines: null,
@@ -222,6 +258,29 @@ class _ArgumentViewState extends State<ArgumentView> {
           : (isSingleLine ? _focusNode.unfocus : null),
       onChanged: onChanged ?? _scheduleStringChange,
     );
+  }
+
+  Map<String, OrderedCountBinding> _buildCountBindings({
+    required bool isLocked,
+  }) {
+    if (widget.linkedCountMembers.isEmpty) {
+      return const <String, OrderedCountBinding>{};
+    }
+    final result = <String, OrderedCountBinding>{};
+    for (final entry in widget.linkedCountMembers.entries) {
+      final countModel = entry.value;
+      result[entry.key] = OrderedCountBinding(
+        value: countModel.value?.toString() ?? '',
+        enabled: !isLocked,
+        isInteger: countModel.type == 'integer',
+        errorText: _argsController.fieldError(
+          widget.getGroupName(),
+          countModel.title,
+        ),
+        onChanged: (value) => onLinkedCountChanged(countModel, value),
+      );
+    }
+    return result;
   }
 
   Widget _buildPicker(
